@@ -87,6 +87,12 @@ export default class HasRehabilitativeActivitiesDetailsPage {
       return res.redirect(adjudicationUrls.awardPunishments.urls.modified(chargeNumber))
     }
 
+    // Only reached for a punishment ticked on the selection page. Without that, nothing on this form would be
+    // saved, so ask which punishments have a condition instead.
+    if (!this.rehabBatchSessionService.includes(req, chargeNumber, redisId)) {
+      return res.redirect(adjudicationUrls.whichPunishmentsHaveRehabilitativeActivities.urls.start(chargeNumber))
+    }
+
     const numberOfActivities =
       hasRehabilitativeActivitiesDetails === 'YES' && sessionData.rehabilitativeActivities?.length
         ? String(sessionData.rehabilitativeActivities.length)

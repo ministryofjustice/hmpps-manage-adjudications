@@ -250,13 +250,9 @@ context('Add a rehabilitative activity', () => {
         cy.visit(adjudicationUrls.awardPunishments.urls.start('102'))
         const awardPunishmentsPage = Page.verifyOnPage(AwardPunishmentsPage)
 
-        awardPunishmentsPage
-          .activitiesTable()
-          .find('td')
-          .then($summaryData => {
-            expect($summaryData.get(4).innerText).to.contain('')
-            expect($summaryData.get(5).innerText).to.contain('')
-          })
+        awardPunishmentsPage.activitiesTable().find('tbody tr').should('have.length', 1)
+        awardPunishmentsPage.changeActivity().should('not.exist')
+        awardPunishmentsPage.removeActivity().should('not.exist')
       })
     })
   })
