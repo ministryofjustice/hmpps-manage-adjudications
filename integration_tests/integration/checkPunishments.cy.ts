@@ -189,7 +189,8 @@ context('Check punishments', () => {
       punishmentPage.punishment().find('input[value="CONFINEMENT"]').check()
       punishmentPage.submitButton().click()
 
-      addDuration('5', 'SUSPENDED', '10/10/2030')
+      // the hearing was on 23 November 2024, and a punishment can be suspended for at most 6 months after it
+      addDuration('5', 'SUSPENDED', '10/03/2025')
 
       cy.get('[data-qa="punishments-table"]')
         .find('td')
@@ -198,7 +199,7 @@ context('Check punishments', () => {
           expect($summaryData.get(1).innerText).to.contain('-')
           expect($summaryData.get(2).innerText).to.contain('-')
           expect($summaryData.get(3).innerText).to.contain('5')
-          expect($summaryData.get(4).innerText).to.contain('10 Oct 2030')
+          expect($summaryData.get(4).innerText).to.contain('10 Mar 2025')
           expect($summaryData.get(5).innerText).to.contain('-')
         })
       cy.get('[data-qa="add-new-punishment-button"]').click()
@@ -222,7 +223,7 @@ context('Check punishments', () => {
           expect($summaryData.get(1).innerText).to.contain('-')
           expect($summaryData.get(2).innerText).to.contain('-')
           expect($summaryData.get(3).innerText).to.contain('5')
-          expect($summaryData.get(4).innerText).to.contain('10 Oct 2030')
+          expect($summaryData.get(4).innerText).to.contain('10 Mar 2025')
           expect($summaryData.get(5).innerText).to.contain('-')
           expect($summaryData.get(8).innerText).to.contain('Stoppage of earnings: 25%')
           expect($summaryData.get(9).innerText).to.contain('23 Nov 2024')
