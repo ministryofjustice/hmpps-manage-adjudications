@@ -31,10 +31,6 @@ export default class rehabilitativeActivityDetailsPage {
     private readonly rehabBatchSessionService: RehabBatchSessionService,
   ) {}
 
-  // With the toggle on (IR-1904) the details are entered for the punishments in the rehab batch:
-  // the activity has to be completed by the date they are suspended until
-  private isBatchJourney = (res: Response) => !!res.locals.featureToggles?.multiPrivilegePunishments
-
   // The punishments this activity will be recorded against — all of the batch when one answer covers them
   private coveredPunishments = (req: Request): PunishmentData[] => {
     const { chargeNumber, redisId } = req.params
@@ -48,27 +44,26 @@ export default class rehabilitativeActivityDetailsPage {
     const { error, details, monitorName, endDate, totalSessions } = pageData
     const { numberOfActivities, currentActivityNumber } = req.query
 
+    // The details are entered for the punishments in the rehab batch: the activity has to be completed by the
+    // date they are suspended until
     let caption: string = null
     let endDateHint: string = null
-    let rehabBatchId: string = null
-    if (this.isBatchJourney(res)) {
-      rehabBatchId = this.rehabBatchSessionService.get(req, chargeNumber)?.id ?? ''
-      const punishments = this.coveredPunishments(req)
-      const latest = this.latestCompletionDate(punishments)
-      if (punishments.length === 1) {
-        const [punishment] = punishments
-        caption = convertPunishmentType(
-          punishment.type,
-          punishment.stoppagePercentage,
-          punishment.privilegeType,
-          punishment.otherPrivilege,
-        )
-        if (latest) {
-          endDateHint = `It must be on or before the date the punishment is suspended until, ${formatTimestampTo(latest, 'D MMMM YYYY')}.`
-        }
-      } else if (latest) {
-        endDateHint = `It must be on or before ${formatTimestampTo(latest, 'D MMMM YYYY')}, the earliest date these punishments are suspended until.`
+    const rehabBatchId = this.rehabBatchSessionService.get(req, chargeNumber)?.id ?? ''
+    const punishments = this.coveredPunishments(req)
+    const latest = this.latestCompletionDate(punishments)
+    if (punishments.length === 1) {
+      const [punishment] = punishments
+      caption = convertPunishmentType(
+        punishment.type,
+        punishment.stoppagePercentage,
+        punishment.privilegeType,
+        punishment.otherPrivilege,
+      )
+      if (latest) {
+        endDateHint = `It must be on or before the date the punishment is suspended until, ${formatTimestampTo(latest, 'D MMMM YYYY')}.`
       }
+    } else if (latest) {
+      endDateHint = `It must be on or before ${formatTimestampTo(latest, 'D MMMM YYYY')}, the earliest date these punishments are suspended until.`
     }
 
     return res.render(`pages/rehabilitativeActivityDetails.njk`, {
@@ -94,8 +89,17 @@ export default class rehabilitativeActivityDetailsPage {
       return res.render('pages/notFound.njk', { url: req.headers.referer || adjudicationUrls.homepage.root })
     }
 
-    if (!this.isBatchJourney(res)) return this.renderView(req, res, {})
-    const activity = this.activityToShow(req, Number(req.query.currentActivityNumber))
+    // Opened from a saved address after leaving the journey, nothing entered here could be saved. Ask the details
+    // question again instead, which goes on to the selection page if the punishment is no longer being asked about.
+    const { chargeNumber, redisId } = req.params
+    const activityNumber = Number(req.query.currentActivityNumber)
+    if (!this.canEnterActivity(req, activityNumber)) {
+      return res.redirect(
+        adjudicationUrls.doYouHaveTheRehabilitativeActivitiesDetails.urls.start(chargeNumber, redisId),
+      )
+    }
+
+    const activity = this.activityToShow(req, activityNumber)
     return this.renderView(req, res, {
       details: activity?.details,
       monitorName: activity?.monitor,
@@ -117,13 +121,10 @@ export default class rehabilitativeActivityDetailsPage {
     return existing?.details ? existing : undefined
   }
 
-  // The form must be for the current batch, with the activities before this one already entered.
+  // The details question has been answered Yes for this punishment, and the activities before this one are entered.
   // The activity number comes from the page address, so it is checked against the draft before it is used.
-  private isExpectedForm = (req: Request, activityNumber: number): boolean => {
+  private canEnterActivity = (req: Request, activityNumber: number): boolean => {
     const { chargeNumber, redisId } = req.params
-    if (!this.rehabBatchSessionService.isCurrentForm(req, chargeNumber, redisId, req.body.rehabBatchId)) {
-      return false
-    }
     const draft = this.rehabBatchSessionService.getDraft(req, chargeNumber, redisId)
     return (
       !!draft &&
@@ -134,12 +135,21 @@ export default class rehabilitativeActivityDetailsPage {
     )
   }
 
+  // The form must also be for the current batch
+  private isExpectedForm = (req: Request, activityNumber: number): boolean => {
+    const { chargeNumber, redisId } = req.params
+    return (
+      this.rehabBatchSessionService.isCurrentForm(req, chargeNumber, redisId, req.body.rehabBatchId) &&
+      this.canEnterActivity(req, activityNumber)
+    )
+  }
+
   submit = async (req: Request, res: Response): Promise<void> => {
     const { numberOfActivities, currentActivityNumber } = req.query
     const { chargeNumber, redisId } = req.params
     const { details, monitorName, endDate, totalSessions } = req.body
 
-    if (this.isBatchJourney(res) && !this.isExpectedForm(req, Number(currentActivityNumber))) {
+    if (!this.isExpectedForm(req, Number(currentActivityNumber))) {
       return res.redirect(this.rehabBatchSessionService.nextUrl(req, chargeNumber))
     }
 
@@ -147,12 +157,11 @@ export default class rehabilitativeActivityDetailsPage {
 
     const error =
       validateForm({ prisonerName: friendlyName, details, monitorName, endDate, totalSessions }) ||
-      (this.isBatchJourney(res) &&
-        validateCompletionDate({
-          endDate,
-          latestDate: this.latestCompletionDate(this.coveredPunishments(req)),
-          coversSeveralPunishments: this.coveredPunishments(req).length > 1,
-        }))
+      validateCompletionDate({
+        endDate,
+        latestDate: this.latestCompletionDate(this.coveredPunishments(req)),
+        coversSeveralPunishments: this.coveredPunishments(req).length > 1,
+      })
     if (error)
       return this.renderView(req, res, {
         error,
@@ -169,30 +178,17 @@ export default class rehabilitativeActivityDetailsPage {
       totalSessions: totalSessions ? Number(totalSessions) : null,
       sessionId: +currentActivityNumber,
     }
-    if (this.isBatchJourney(res)) {
-      this.rehabBatchSessionService.saveDraftActivity(
-        req,
-        chargeNumber,
-        redisId,
-        Number(currentActivityNumber),
-        activityDetails,
-      )
-      if (Number(currentActivityNumber) === Number(numberOfActivities)) {
-        this.rehabBatchSessionService.applyDraft(req, chargeNumber, redisId)
-        this.rehabBatchSessionService.completeItem(req, chargeNumber, redisId)
-        return res.redirect(this.rehabBatchSessionService.nextUrl(req, chargeNumber))
-      }
-    } else {
-      this.punishmentsService.addRehabilitativeActivity(
-        req,
-        chargeNumber,
-        redisId,
-        Number(currentActivityNumber),
-        activityDetails,
-      )
-      if (Number(currentActivityNumber) === Number(numberOfActivities)) {
-        return res.redirect(adjudicationUrls.awardPunishments.urls.modified(chargeNumber))
-      }
+    this.rehabBatchSessionService.saveDraftActivity(
+      req,
+      chargeNumber,
+      redisId,
+      Number(currentActivityNumber),
+      activityDetails,
+    )
+    if (Number(currentActivityNumber) === Number(numberOfActivities)) {
+      this.rehabBatchSessionService.applyDraft(req, chargeNumber, redisId)
+      this.rehabBatchSessionService.completeItem(req, chargeNumber, redisId)
+      return res.redirect(this.rehabBatchSessionService.nextUrl(req, chargeNumber))
     }
     return res.redirect(
       url.format({
