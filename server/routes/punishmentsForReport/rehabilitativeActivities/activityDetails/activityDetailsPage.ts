@@ -89,7 +89,17 @@ export default class rehabilitativeActivityDetailsPage {
       return res.render('pages/notFound.njk', { url: req.headers.referer || adjudicationUrls.homepage.root })
     }
 
-    const activity = this.activityToShow(req, Number(req.query.currentActivityNumber))
+    // Opened from a saved address after leaving the journey, nothing entered here could be saved. Ask the details
+    // question again instead, which goes on to the selection page if the punishment is no longer being asked about.
+    const { chargeNumber, redisId } = req.params
+    const activityNumber = Number(req.query.currentActivityNumber)
+    if (!this.canEnterActivity(req, activityNumber)) {
+      return res.redirect(
+        adjudicationUrls.doYouHaveTheRehabilitativeActivitiesDetails.urls.start(chargeNumber, redisId),
+      )
+    }
+
+    const activity = this.activityToShow(req, activityNumber)
     return this.renderView(req, res, {
       details: activity?.details,
       monitorName: activity?.monitor,
@@ -111,13 +121,10 @@ export default class rehabilitativeActivityDetailsPage {
     return existing?.details ? existing : undefined
   }
 
-  // The form must be for the current batch, with the activities before this one already entered.
+  // The details question has been answered Yes for this punishment, and the activities before this one are entered.
   // The activity number comes from the page address, so it is checked against the draft before it is used.
-  private isExpectedForm = (req: Request, activityNumber: number): boolean => {
+  private canEnterActivity = (req: Request, activityNumber: number): boolean => {
     const { chargeNumber, redisId } = req.params
-    if (!this.rehabBatchSessionService.isCurrentForm(req, chargeNumber, redisId, req.body.rehabBatchId)) {
-      return false
-    }
     const draft = this.rehabBatchSessionService.getDraft(req, chargeNumber, redisId)
     return (
       !!draft &&
@@ -125,6 +132,15 @@ export default class rehabilitativeActivityDetailsPage {
       activityNumber >= 1 &&
       activityNumber <= draft.length + 1 &&
       draft.slice(0, activityNumber - 1).every(Boolean)
+    )
+  }
+
+  // The form must also be for the current batch
+  private isExpectedForm = (req: Request, activityNumber: number): boolean => {
+    const { chargeNumber, redisId } = req.params
+    return (
+      this.rehabBatchSessionService.isCurrentForm(req, chargeNumber, redisId, req.body.rehabBatchId) &&
+      this.canEnterActivity(req, activityNumber)
     )
   }
 
