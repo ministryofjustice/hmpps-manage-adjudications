@@ -225,7 +225,10 @@ context('Adult', () => {
       draftId: 177,
       response: reportedAdjudicationTestOne,
     })
-    cy.task('stubGetAgency', { agencyId: 'MDI', response: { agencyId: 'MDI', description: 'Moorland (HMP & YOI)' } })
+    cy.task('stubGetAgency', {
+      agencyId: 'MDI',
+      response: { agencyId: 'MDI', description: 'Moorland (HMP & YOI)', agencyType: 'PRISON', active: true },
+    })
     cy.signIn()
   })
   ;[
@@ -376,7 +379,10 @@ context('YOI', () => {
       id: 200,
       response: {},
     })
-    cy.task('stubGetAgency', { agencyId: 'MDI', response: { agencyId: 'MDI', description: 'Moorland (HMP & YOI)' } })
+    cy.task('stubGetAgency', {
+      agencyId: 'MDI',
+      response: { agencyId: 'MDI', description: 'Moorland (HMP & YOI)', agencyType: 'PRISON', active: true },
+    })
     cy.signIn()
   })
   ;[

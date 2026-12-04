@@ -140,6 +140,16 @@ export default {
       },
       agent: new AgentConfig(),
     },
+    prisonRegister: {
+      url: get('PRISON_REGISTER_API_URL', 'http://localhost:8085', requiredInProduction),
+      healthPath: '/health/ping',
+      externalUrl: get('PRISON_REGISTER_API_EXTERNAL_URL', get('PRISON_REGISTER_API_URL', 'http://localhost:8085')),
+      timeout: {
+        response: Number(get('PRISON_REGISTER_API_TIMEOUT_RESPONSE', 10000)),
+        deadline: Number(get('PRISON_REGISTER_API_TIMEOUT_DEADLINE', 10000)),
+      },
+      agent: new AgentConfig(),
+    },
     dataInsights: {
       url: get('DATA_INSIGHTS_API_URL', 'http://localhost:8080', requiredInProduction),
       healthPath: '/health/ping',

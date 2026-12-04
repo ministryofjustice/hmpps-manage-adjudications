@@ -30,6 +30,16 @@ services:
       - API_BASE_URL_OAUTH=http://hmpps-auth:8080/auth
       - SPRING_PROFILES_ACTIVE=dev
 
+  prison-register:
+    image: wiremock/wiremock:3x
+    container_name: prison-register
+    networks:
+      - hmpps
+    ports:
+      - "8085:8080"
+    volumes:
+      - ./wiremock:/home/wiremock
+
   gotenberg:
     image: gotenberg/gotenberg:9.9.3
     command:

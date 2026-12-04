@@ -206,7 +206,7 @@ context('Transfers flow', () => {
         })
         cy.task('stubGetAgency', {
           agencyId: 'MDI',
-          response: { agencyId: 'MDI', description: 'Moorland (HMP & YOI)' },
+          response: { agencyId: 'MDI', description: 'Moorland (HMP & YOI)', agencyType: 'PRISON', active: true },
         })
       })
       it('all reports to prisoner report, tabs go to correct places', () => {
@@ -448,7 +448,7 @@ context('Transfers flow', () => {
         })
         cy.task('stubGetAgency', {
           agencyId: 'MDI',
-          response: { agencyId: 'MDI', description: 'Moorland (HMP & YOI)' },
+          response: { agencyId: 'MDI', description: 'Moorland (HMP & YOI)', agencyType: 'PRISON', active: true },
         })
       })
       it('all reports to prisoner report, tabs go to correct places', () => {
@@ -539,7 +539,10 @@ context('Transfer banner', () => {
   describe('User is in override agency', () => {
     beforeEach(() => {
       cy.task('stubUserOriginatingAgency', 'LEI')
-      cy.task('stubGetAgency', { agencyId: 'LEI', response: { agencyId: 'LEI', description: 'Leeds (HMP)' } })
+      cy.task('stubGetAgency', {
+        agencyId: 'LEI',
+        response: { agencyId: 'LEI', description: 'Leeds (HMP)', agencyType: 'PRISON', active: true },
+      })
       cy.task('stubGetUserFromUsername', {
         username: 'USER1',
         response: testData.userFromUsername('USER1', 'Test User', 'LEI'),

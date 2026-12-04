@@ -62,7 +62,10 @@ context('Prisoner has been placed on report', () => {
     })
     cy.task('stubGetLocation', {})
     cy.task('stubGetDpsLocationId', {})
-    cy.task('stubGetAgency', { agencyId: 'MDI', response: { agencyId: 'MDI', description: 'Moorland (HMP & YOI)' } })
+    cy.task('stubGetAgency', {
+      agencyId: 'MDI',
+      response: { agencyId: 'MDI', description: 'Moorland (HMP & YOI)', agencyType: 'PRISON', active: true },
+    })
     cy.task('stubGetUser', { username: 'USER1', response: testData.userFromUsername() })
 
     cy.signIn()

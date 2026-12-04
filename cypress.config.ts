@@ -2,6 +2,7 @@ import { defineConfig } from 'cypress'
 
 import { resetStubs, getSentAuditEvents } from './integration_tests/mockApis/wiremock'
 import prisonApi from './integration_tests/mockApis/prisonApi'
+import prisonRegisterApi from './integration_tests/mockApis/prisonRegisterApi'
 import locationsInsidePrisonApi from './integration_tests/mockApis/locationsInsidePrisonApi'
 import nomisSyncPrisonerMappingApi from './integration_tests/mockApis/nomisSyncPrisonerMappingApi'
 import curiousApi from './integration_tests/mockApis/curiousApi'
@@ -72,7 +73,7 @@ export default defineConfig({
               },
             }),
             prisonApi.stubUserCaseloads(userCaseLoads),
-            prisonApi.stubGetAgency(agencyIdResponse),
+            prisonRegisterApi.stubPrisonRegisterMockAgency(agencyIdResponse),
             feComponent.stubFeComponents({}),
             feComponent.stubFeComponentsJs(),
             feComponent.stubFeComponentsCss(),
@@ -98,6 +99,7 @@ export default defineConfig({
         stubManageUsersApiPing: status => users.stubPing(status),
         stubPrisonerSearchPing: status => prisonerSearch.stubPing(status),
         stubPrisonApiPing: status => prisonApi.stubPing(status),
+        stubPrisonRegisterApiPing: status => prisonRegisterApi.stubPrisonRegisterApiPing(status),
         stubLocationsInsidePrisonApiPing: status => locationsInsidePrisonApi.stubPing(status),
         stubNomisSyncPrisonerMappingApiPing: status => nomisSyncPrisonerMappingApi.stubPing(status),
         stubAdjudicationsPing: status => adjudications.stubPing(status),
@@ -109,7 +111,7 @@ export default defineConfig({
         stubGetLocationWithUuid: locationsInsidePrisonApi.stubGetLocationWithUuid,
         stubGetDpsLocationId: nomisSyncPrisonerMappingApi.stubGetDpsLocationId,
         stubGetNomisLocationId: nomisSyncPrisonerMappingApi.stubGetNomisLocationId,
-        stubGetAgency: prisonApi.stubGetAgency,
+        stubGetAgency: prisonRegisterApi.stubPrisonRegisterMockAgency,
         stubGetSecondaryLanguages: prisonApi.stubGetSecondaryLanguages,
         stubGetBatchPrisonerDetails: prisonApi.stubGetBatchPrisonerDetails,
         stubGetUsersLocations: prisonApi.stubGetUsersLocations,
