@@ -128,6 +128,8 @@ const location: LocationsApiLocation = {
 const agency = {
   agencyId: 'MDI',
   description: 'Moorland (HMP & YOI)',
+  agencyType: 'PRISON',
+  active: true,
 }
 
 describe('reportedAdjudicationsService', () => {

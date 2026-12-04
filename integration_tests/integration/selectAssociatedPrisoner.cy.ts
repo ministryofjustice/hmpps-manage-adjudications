@@ -11,7 +11,10 @@ context('Select an associated prisoner', () => {
       cy.task('reset')
       cy.task('stubSignIn')
       cy.task('stubAuthUser')
-      cy.task('stubGetAgency', { agencyId: 'MDI', response: { agencyId: 'MDI', description: 'Moorland (HMP & YOI)' } })
+      cy.task('stubGetAgency', {
+        agencyId: 'MDI',
+        response: { agencyId: 'MDI', description: 'Moorland (HMP & YOI)', agencyType: 'PRISON', active: true },
+      })
       cy.task('stubSearch', {
         query: {
           includeAliases: false,

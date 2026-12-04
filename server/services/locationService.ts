@@ -4,13 +4,14 @@ import LocationsInsidePrisonApiClient from '../data/locationsInsidePrisonApiClie
 import NomisSyncPrisonerMappingApiClient from '../data/nomisSyncPrisonerMappingApiClient'
 import { Location, AgencyId, Agency, IncidentLocation, LocationsApiLocation } from '../data/PrisonLocationResult'
 import { User } from '../data/hmppsManageUsersClient'
+import { PrisonRegisterApi } from '../data/prisonRegisterApi'
 
 export default class LocationService {
   constructor(private readonly hmppsAuthClient: HmppsAuthClient) {}
 
   async getAgency(agencyId: AgencyId, user: User): Promise<Agency> {
     const token = await this.hmppsAuthClient.getSystemClientToken(user.username)
-    return new PrisonApiClient(token).getAgency(agencyId)
+    return new PrisonRegisterApi(token).getAgency(agencyId)
   }
 
   async getLocationsForUser(user: User): Promise<Location[]> {
