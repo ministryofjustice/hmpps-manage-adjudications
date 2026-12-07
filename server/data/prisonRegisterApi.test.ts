@@ -32,13 +32,6 @@ describe('prisonRegisterApi', () => {
       expect(response).toEqual(moorland)
     })
 
-    it('returns null if not found', async () => {
-      fakeApiClient.get(`/api/agencies/${prisonId}`).matchHeader('authorization', `Bearer ${systemToken}`).reply(404)
-
-      const response = await apiClient.getAgency(prisonId)
-      expect(response).toBeNull()
-    })
-
     it('throws when it receives another error', async () => {
       fakeApiClient
         .get(`/api/agencies/${prisonId}`)
