@@ -1,4 +1,5 @@
-import { Request, Response } from 'express'
+import express, { Request, Response } from 'express'
+import nunjucks from 'nunjucks'
 
 import ReportedAdjudicationsService from '../../services/reportedAdjudicationsService'
 import { ReportedAdjudication } from '../../data/ReportedAdjudicationResult'
@@ -6,6 +7,7 @@ import { DIS7Data } from '../../data/ConfirmedOnReportData'
 import TestData from '../testutils/testData'
 import Dis7Pdf from './dis7Pdf'
 import { PunishmentMeasurement, PunishmentType } from '../../data/PunishmentResult'
+import nunjucksSetup from '../../utils/nunjucksSetup'
 
 jest.mock('../../services/reportedAdjudicationsService.ts')
 
@@ -149,8 +151,13 @@ describe('GET /dis7', () => {
       },
     )
   })
-  it('should render a PDF view of an dis7 report for Adult', async () => {
-    reportedAdjudicationsService.getDetailsForDIS7.mockResolvedValue(data(false))
+  it('should render an adult DIS7 with the explanation for a payback punishment', async () => {
+    const payback = testData.punishmentWithSchedule({
+      type: PunishmentType.PAYBACK,
+      schedule: { duration: 4, measurement: PunishmentMeasurement.HOURS },
+    })
+    const adultData = { ...data(false), punishments: [...punishments, payback] }
+    reportedAdjudicationsService.getDetailsForDIS7.mockResolvedValue(adultData)
     reportedAdjudicationsService.getReportedAdjudicationDetails.mockResolvedValue({
       reportedAdjudication: reportedAdjudicationAdult,
     })
@@ -196,7 +203,7 @@ describe('GET /dis7', () => {
           lastHearingDate: '2020-12-22T09:00',
           damagesAmount: null,
           cautionGiven: false,
-          punishments,
+          punishments: adultData.punishments,
           suspendedPunishments,
           suspendedPunishmentsPresent: true,
           rehabActivitiesPresent: false,
@@ -210,6 +217,15 @@ describe('GET /dis7', () => {
         filename: 'adjudication-result-1524493.pdf',
         pdfMargins: { marginBottom: '0.8', marginLeft: '0.0', marginRight: '0.0', marginTop: '1.0', scale: '0.93' },
       },
+    )
+
+    nunjucksSetup(express())
+    const [[template, templateData]] = jest.mocked(res.renderPdf).mock.calls
+    const html = nunjucks.render(`${template}.njk`, templateData)
+
+    expect(html).toContain('Payback punishment - 4 hours')
+    expect(html).toContain(
+      'You&#39;ll need to complete unpaid work that benefits the prison community as a way of making amends for your behaviour.',
     )
   })
 })
