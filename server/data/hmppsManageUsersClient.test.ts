@@ -140,22 +140,33 @@ describe('hmppsManangeUsersClient', () => {
       const caseLoads = [
         {
           id: 'MDI',
-          name: 'Moorland',
+          description: 'Moorland',
+          type: 'INST',
           function: 'GENERAL',
+          currentlyActive: true,
         },
         {
           id: 'LEI',
-          name: 'Leeds',
+          description: 'Leeds',
+          type: 'INST',
           function: 'GENERAL',
+          currentlyActive: false,
         },
       ]
+      const response = {
+        username: 'USER1',
+        active: true,
+        accountType: 'GENERAL',
+        activeCaseload: caseLoads[0],
+        caseloads: caseLoads,
+      }
       fakeManangeUsersUrl
         .get('/users/me/caseloads')
         .matchHeader('authorization', `Bearer ${token.access_token}`)
-        .reply(200, caseLoads)
-      const response = await hmppsManangeUsersClient.getUserCaseLoads(token.access_token)
+        .reply(200, response)
+      const output = await hmppsManangeUsersClient.getUserCaseLoads(token.access_token)
 
-      expect(response).toEqual(caseLoads)
+      expect(output).toEqual(response)
     })
   })
 })

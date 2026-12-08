@@ -2,7 +2,7 @@ import { jwtDecode } from 'jwt-decode'
 import { Request } from 'express'
 import { convertToTitleCase, hasAnyRole } from '../utils/utils'
 import HmppsAuthClient from '../data/hmppsAuthClient'
-import HmppsManageUsersClient, { type PrisonCaseLoad, type CaseLoad, type User } from '../data/hmppsManageUsersClient'
+import HmppsManageUsersClient, { type PrisonCaseLoad, type User } from '../data/hmppsManageUsersClient'
 import type { ApiPageRequest, ApiPageResponse } from '../data/ApiData'
 
 interface UserDetails {
@@ -61,12 +61,16 @@ export default class UserService {
   }
 
   async getUser(token: string): Promise<UserDetails> {
-    const user = await this.hmppsManageUsersClient.getUser(token)
-    const caseLoadsResponse = await this.hmppsManageUsersClient.getUserCaseLoads(token)
-    const allCaseLoads: PrisonCaseLoad[] = caseLoadsResponse.caseloads.map((caseload: CaseLoad) => ({
-      caseLoadId: caseload.id,
-      name: caseload.name,
-      function: caseload.function,
+    const [user, { activeCaseload, caseloads = [] }] = await Promise.all([
+      this.hmppsManageUsersClient.getUser(token),
+      this.hmppsManageUsersClient.getUserCaseLoads(token),
+    ])
+    const allCaseLoads: PrisonCaseLoad[] = caseloads.map(c => ({
+      caseLoadId: c.id,
+      description: c.name,
+      type: 'INST',
+      caseloadFunction: c.function,
+      currentlyActive: c.id === activeCaseload?.id,
     }))
     const activeCaseLoad = allCaseLoads.find(caseLoad => caseLoad.caseLoadId === user.activeCaseLoadId)
 

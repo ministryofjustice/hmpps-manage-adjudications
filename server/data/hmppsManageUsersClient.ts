@@ -47,15 +47,17 @@ export interface CaseLoad {
 
 export interface PrisonCaseLoad {
   caseLoadId: string
-  name: string
-  function: string
+  description: string
+  type: string
+  caseloadFunction: string
+  currentlyActive: boolean
 }
 
 export interface GetCaseLoadsResponse {
   username: string
   active: boolean
   accountType: string
-  activeCaseload: string
+  activeCaseload: CaseLoad
   caseloads: CaseLoad[]
 }
 

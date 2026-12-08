@@ -61,12 +61,7 @@ export default defineConfig({
                 }
               : {
                   agencyId: 'MDI',
-                  response: {
-                    agencyId: 'MDI',
-                    description: 'Moorland (HMP & YOI)',
-                    agencyType: 'PRISON',
-                    active: true,
-                  },
+                  response: { agencyId: 'MDI', description: 'Moorland (HMP & YOI)' },
                 }
 
           return Promise.all([

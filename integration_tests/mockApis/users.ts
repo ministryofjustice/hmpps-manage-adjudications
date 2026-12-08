@@ -34,8 +34,10 @@ const stubUser = ({ username = 'USER1', activeCaseLoadId = 'MDI' }: { username?:
         activeCaseLoadId,
         meta: {
           caseLoadId: activeCaseLoadId,
-          name: 'Moorland (HMP & YOI)',
-          function: 'GENERAL',
+          description: 'Moorland (HMP & YOI)',
+          type: 'INST',
+          caseloadFunction: 'TEST',
+          currentlyActive: true,
         },
       },
     },

@@ -40,7 +40,7 @@ export default class AllCompletedReportsRoutes {
       ),
       errors,
       maxDate: formatDateForDatePicker(new Date().toISOString(), 'short'),
-      activeCaseloadName: res.locals.user.meta.name || 'your active caseload',
+      activeCaseloadName: res.locals.user.meta.description || 'your active caseload',
       clearHref: adjudicationUrls.allCompletedReports.urls.start(),
     })
 

@@ -50,24 +50,32 @@ const user = {
   allCaseLoads: [
     {
       caseLoadId: 'MDI',
-      name: 'Moorland',
-      function: 'GENERAL',
+      description: 'Moorland',
+      type: 'INST',
+      caseloadFunction: 'TEST',
+      currentlyActive: true,
     },
     {
       caseLoadId: 'LEI',
-      name: 'Leeds',
-      function: 'GENERAL',
+      description: 'Leeds',
+      type: 'INST',
+      caseloadFunction: 'TEST',
+      currentlyActive: false,
     },
   ],
   activeCaseLoad: {
     caseLoadId: 'MDI',
-    name: 'Moorland',
-    function: 'GENERAL',
+    description: 'Moorland',
+    type: 'INST',
+    caseloadFunction: 'TEST',
+    currentlyActive: true,
   },
   meta: {
     caseLoadId: 'MDI',
-    name: 'Moorland (HMP & YOI)',
-    function: 'GENERAL',
+    description: 'Moorland (HMP & YOI)',
+    type: 'INST',
+    caseloadFunction: 'TEST',
+    currentlyActive: true,
   },
 }
 

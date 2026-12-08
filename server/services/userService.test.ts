@@ -39,14 +39,16 @@ describe('User service', () => {
       ] as CaseLoad[]
       const prisonCaseLoads: PrisonCaseLoad[] = caseLoads.map((caseload: CaseLoad) => ({
         caseLoadId: caseload.id,
-        name: caseload.name,
-        function: caseload.function,
+        description: caseload.name,
+        type: 'INST',
+        caseloadFunction: caseload.function,
+        currentlyActive: caseload.id === 'MDI',
       }))
       const response: GetCaseLoadsResponse = {
         username: 'TEST_USER',
         active: true,
         accountType: 'GENERAL',
-        activeCaseload: 'MDI',
+        activeCaseload: caseLoads[0],
         caseloads: caseLoads,
       }
       hmppsManageUsersClient.getUserCaseLoads.mockResolvedValue(response)
