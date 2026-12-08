@@ -22,10 +22,8 @@ export default interface FrontendComponent {
 
 export type ActiveCaseLoad = {
   caseLoadId: string
-  description: string
-  type: string
-  caseloadFunction: string
-  currentlyActive: boolean
+  name: string
+  function: string
 }
 
 export type AvailableComponent = 'header' | 'footer' | 'meta'

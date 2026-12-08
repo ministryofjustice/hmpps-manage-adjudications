@@ -38,25 +38,35 @@ export default defineConfig({
         stubSignIn: (roles: string[] = ['ROLE_ADJUDICATIONS_REVIEWER', 'ROLE_GLOBAL_SEARCH']) => {
           const userCaseLoads = [
             {
-              caseLoadId: 'MDI',
-              description: 'Moorland (HMP & YOI)',
-              type: 'INST',
-              caseloadFunction: 'TEST',
-              currentlyActive: true,
+              id: 'MDI',
+              name: 'Moorland (HMP & YOI)',
+              function: 'GENERAL',
             },
           ]
+          const getCaseloadsResponse = {
+            username: 'USER1',
+            active: true,
+            accountType: 'GENERAL',
+            activeCaseload: 'MDI',
+            caseloads: userCaseLoads,
+          }
           const agencyIdResponse =
             userCaseLoads.length > 0
               ? {
-                  agencyId: userCaseLoads[0].caseLoadId,
+                  agencyId: userCaseLoads[0].id,
                   response: {
-                    agencyId: userCaseLoads[0].caseLoadId,
-                    description: userCaseLoads[0].description,
+                    agencyId: userCaseLoads[0].id,
+                    description: userCaseLoads[0].name,
                   },
                 }
               : {
                   agencyId: 'MDI',
-                  response: { agencyId: 'MDI', description: 'Moorland (HMP & YOI)' },
+                  response: {
+                    agencyId: 'MDI',
+                    description: 'Moorland (HMP & YOI)',
+                    agencyType: 'PRISON',
+                    active: true,
+                  },
                 }
 
           return Promise.all([
@@ -71,7 +81,7 @@ export default defineConfig({
                 hearingsToScheduleTotal: 1,
               },
             }),
-            prisonApi.stubUserCaseloads(userCaseLoads),
+            users.stubUserCaseloads(getCaseloadsResponse),
             prisonApi.stubGetAgency(agencyIdResponse),
             feComponent.stubFeComponents({}),
             feComponent.stubFeComponentsJs(),

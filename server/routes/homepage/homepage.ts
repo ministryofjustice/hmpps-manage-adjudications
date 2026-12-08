@@ -174,7 +174,7 @@ export default class HomepageRoutes {
       this.reportedAdjudicationsService.getAgencyReportCounts(user),
     ])
     const { reviewTotal, transferReviewTotal, hearingsToScheduleTotal, transferOutTotal, transferAllTotal } = counts
-    const userCaseloadName = user.meta?.description || null
+    const userCaseloadName = user.meta?.name || null
     const enabledTasks = createTasks(
       reviewTotal,
       transferReviewTotal,

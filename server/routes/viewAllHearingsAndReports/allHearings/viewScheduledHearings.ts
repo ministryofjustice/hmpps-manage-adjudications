@@ -26,7 +26,7 @@ export default class viewScheduledHearingsRoutes {
       clearUrl: adjudicationUrls.viewScheduledHearings.urls.start(),
       activeTab: 'viewScheduledHearings',
       errors,
-      activeCaseloadName: res.locals.user.meta.description || 'your active caseload',
+      activeCaseloadName: res.locals.user.meta.name || 'your active caseload',
     })
   }
 

@@ -39,6 +39,26 @@ export type UserEmail = {
   verified: boolean
 }
 
+export interface CaseLoad {
+  id: string
+  name: string
+  function: string
+}
+
+export interface PrisonCaseLoad {
+  caseLoadId: string
+  name: string
+  function: string
+}
+
+export interface GetCaseLoadsResponse {
+  username: string
+  active: boolean
+  accountType: string
+  activeCaseload: string
+  caseloads: CaseLoad[]
+}
+
 export default class HmppsManageUsersClient {
   private restClient(token: string): RestClient {
     return new RestClient('HMPPS Manage Users Client', config.apis.hmppsManageUsers, token)
@@ -78,5 +98,9 @@ export default class HmppsManageUsersClient {
     return this.restClient(token)
       .get({ path: '/users/me/roles' })
       .then(roles => (<UserRole[]>roles).map(role => role.roleCode)) as Promise<string[]>
+  }
+
+  getUserCaseLoads(token: string): Promise<GetCaseLoadsResponse> {
+    return this.restClient(token).get<GetCaseLoadsResponse>({ path: '/users/me/caseloads' })
   }
 }

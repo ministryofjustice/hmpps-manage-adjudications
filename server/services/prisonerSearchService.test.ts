@@ -39,7 +39,7 @@ const user = {
   token: 'token-1',
   meta: {
     caseLoadId: 'MDI',
-    description: 'Moorland',
+    name: 'Moorland',
   },
 } as User
 

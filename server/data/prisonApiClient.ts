@@ -9,14 +9,6 @@ import PrisonerResult from './prisonerResult'
 import { Agency, AgencyId, Location } from './PrisonLocationResult'
 import { SecondaryLanguage } from './SecondaryLanguageResult'
 
-export interface CaseLoad {
-  caseLoadId: string
-  description: string
-  type: string
-  caseloadFunction: string
-  currentlyActive: boolean
-}
-
 export interface OffenderMovementInfo {
   offenderNo: string
   createDateTime: string
@@ -68,10 +60,6 @@ export default class PrisonApiClient {
 
   constructor(token: string) {
     this.restClient = new RestClient('Prison API', config.apis.prison, token)
-  }
-
-  getUserCaseLoads(): Promise<CaseLoad[]> {
-    return this.restClient.get<CaseLoad[]>({ path: '/api/users/me/caseLoads' })
   }
 
   getPrisonerImage(prisonerNumber: string): Promise<Readable> {

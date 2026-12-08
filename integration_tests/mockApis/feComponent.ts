@@ -3,13 +3,13 @@ import { stubFor } from './wiremock'
 
 const stubFeComponents = ({
   caseLoadId = 'MDI',
-  description = 'Moorland (HMP & YOI)',
+  name = 'Moorland (HMP & YOI)',
   type = 'INST',
   caseloadFunction = 'TEST',
   currentlyActive = true,
 }: {
   caseLoadId?: string
-  description?: string
+  name?: string
   type?: string
   caseloadFunction?: string
   currentlyActive?: boolean
@@ -36,7 +36,7 @@ const stubFeComponents = ({
           css: ['http://localhost:9091/components/footer.css'],
         },
         meta: {
-          activeCaseLoad: { caseLoadId, description, type, caseloadFunction, currentlyActive },
+          activeCaseLoad: { caseLoadId, name, function: caseloadFunction },
         },
       },
     },
