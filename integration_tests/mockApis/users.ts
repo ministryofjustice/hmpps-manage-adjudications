@@ -2,7 +2,7 @@ import { Response, SuperAgentRequest } from 'superagent'
 import { stubFor } from './wiremock'
 import type { ApiPageResponse } from '../../server/data/ApiData'
 import type { StaffSearchByName } from '../../server/services/userService'
-import { CaseLoad, GetCaseLoadsResponse } from '../../server/data/hmppsManageUsersClient'
+import { GetCaseLoadsResponse } from '../../server/data/hmppsManageUsersClient'
 
 const stubPing = (status = 200): SuperAgentRequest =>
   stubFor({

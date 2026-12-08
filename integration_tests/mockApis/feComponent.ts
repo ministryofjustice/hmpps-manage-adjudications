@@ -4,15 +4,11 @@ import { stubFor } from './wiremock'
 const stubFeComponents = ({
   caseLoadId = 'MDI',
   name = 'Moorland (HMP & YOI)',
-  type = 'INST',
   caseloadFunction = 'TEST',
-  currentlyActive = true,
 }: {
   caseLoadId?: string
   name?: string
-  type?: string
   caseloadFunction?: string
-  currentlyActive?: boolean
 }): SuperAgentRequest =>
   stubFor({
     request: {
