@@ -75,7 +75,7 @@ gotenberg:
 
   image:
     repository: gotenberg/gotenberg
-    tag: 9.10.1
+    tag: 9.13.0
     port: 3000
 
   containerCommand: [ "gotenberg" ]
