@@ -45,7 +45,7 @@ export default class PaybackPunishmentCompletionDatePage {
     return res.render(`pages/paybackPunishmentCompletionDate.njk`, {
       cancelHref: adjudicationUrls.awardPunishments.urls.modified(chargeNumber),
       errors: error ? [error] : [],
-      endDate: formatDateForDatePicker(endDate, 'short'),
+      endDate,
       today: formatDateForDatePicker(new Date().toISOString(), 'short'),
     })
   }
