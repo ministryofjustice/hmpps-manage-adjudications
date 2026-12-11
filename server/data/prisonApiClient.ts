@@ -6,7 +6,7 @@ import config from '../config'
 import RestClient from './restClient'
 import PrisonerSimpleResult from './prisonerSimpleResult'
 import PrisonerResult from './prisonerResult'
-import { Agency, AgencyId, Location } from './PrisonLocationResult'
+import { Location } from './PrisonLocationResult'
 import { SecondaryLanguage } from './SecondaryLanguageResult'
 
 export interface OffenderMovementInfo {
@@ -91,12 +91,6 @@ export default class PrisonApiClient {
   async getUsersLocations(): Promise<Location[]> {
     return this.restClient.get({
       path: `/api/users/me/locations`,
-    })
-  }
-
-  async getAgency(agencyId: AgencyId): Promise<Agency> {
-    return this.restClient.get({
-      path: `/api/agencies/${agencyId}?activeOnly=false`,
     })
   }
 

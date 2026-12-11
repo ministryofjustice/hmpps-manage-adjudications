@@ -11,9 +11,12 @@ export type LocationId = number // TODO: MAP-2114: remove at a later date
 
 export type LocationUuid = string
 
-export type Agency = {
+/** Subset of Prison Register’s agency details used by this service */
+export interface Agency {
   agencyId: string
-  description: string
+  description: string | null
+  agencyType: string
+  active: boolean
 }
 
 export type Location = {

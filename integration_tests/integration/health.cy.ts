@@ -14,6 +14,7 @@ context('Health check', () => {
       cy.task('stubLocationsInsidePrisonApiPing')
       cy.task('stubNomisSyncPrisonerMappingApiPing')
       cy.task('stubFEComponentsAPIPing')
+      cy.task('stubPrisonRegisterApiPing')
     })
 
     it('Health check page is visible and returning UP', () => {
@@ -111,6 +112,7 @@ context('Health check', () => {
       cy.task('stubLocationsInsidePrisonApiPing')
       cy.task('stubNomisSyncPrisonerMappingApiPing')
       cy.task('stubFEComponentsAPIPing')
+      cy.task('stubPrisonRegisterApiPing')
     })
 
     it('Health check stays UP because Curious is optional', () => {

@@ -168,7 +168,7 @@ context('Prisoner report - view only - for transferred prisoners', () => {
     })
     cy.task('stubGetAgency', {
       agencyId: 'MDI',
-      response: { agencyId: 'MDI', description: 'Moorland (HMP & YOI)' },
+      response: { agencyId: 'MDI', description: 'Moorland (HMP & YOI)', agencyType: 'PRISON', active: true },
     })
     return cy.signIn()
   })
