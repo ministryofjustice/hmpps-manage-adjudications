@@ -19,31 +19,6 @@ describe('prisonApiClient', () => {
     nock.cleanAll()
   })
 
-  describe('getUserCaseLoads', () => {
-    it('return the users case loads', async () => {
-      const caseLoads = [
-        {
-          caseLoadId: 'MDI',
-          description: 'Moorland',
-          type: 'INST',
-          caseloadFunction: 'TEST',
-          currentlyActive: true,
-        },
-        {
-          caseLoadId: 'LEI',
-          description: 'Leeds',
-          type: 'INST',
-          caseloadFunction: 'TEST',
-          currentlyActive: false,
-        },
-      ]
-      fakePrisonApi.get('/api/users/me/caseLoads').matchHeader('authorization', `Bearer ${token}`).reply(200, caseLoads)
-      const response = await client.getUserCaseLoads()
-
-      expect(response).toEqual(caseLoads)
-    })
-  })
-
   describe('getPrisonerImage', () => {
     it('should return image data from api', async () => {
       fakePrisonApi

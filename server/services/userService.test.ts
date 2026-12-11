@@ -1,16 +1,14 @@
 import UserService from './userService'
 import HmppsAuthClient from '../data/hmppsAuthClient'
-import { CaseLoad } from '../data/prisonApiClient'
-import HmppsManageUsersClient, { User } from '../data/hmppsManageUsersClient'
+import HmppsManageUsersClient, {
+  CaseLoad,
+  GetCaseLoadsResponse,
+  PrisonCaseLoad,
+  User,
+} from '../data/hmppsManageUsersClient'
 
-const getUserCaseLoads = jest.fn()
 jest.mock('../data/hmppsAuthClient')
 jest.mock('../data/hmppsManageUsersClient')
-jest.mock('../data/prisonApiClient', () => {
-  return jest.fn().mockImplementation(() => {
-    return { getUserCaseLoads }
-  })
-})
 
 const token = 'some token'
 
@@ -26,30 +24,41 @@ describe('User service', () => {
       userService = new UserService(hmppsAuthClient, hmppsManageUsersClient)
     })
     it('Retrieves and formats user name', async () => {
-      hmppsManageUsersClient.getUser.mockResolvedValue({ name: 'john smith' } as User)
+      hmppsManageUsersClient.getUser.mockResolvedValue({ name: 'john smith', activeCaseLoadId: 'MDI' } as User)
       const caseLoads = [
         {
-          caseLoadId: 'MDI',
-          description: 'Moorland',
-          type: 'INST',
-          caseloadFunction: 'TEST',
-          currentlyActive: true,
+          id: 'MDI',
+          name: 'Moorland',
+          function: 'GENERAL',
         },
         {
-          caseLoadId: 'LEI',
-          description: 'Leeds',
-          type: 'INST',
-          caseloadFunction: 'TEST',
-          currentlyActive: false,
+          id: 'LEI',
+          name: 'Leeds',
+          function: 'GENERAL',
         },
       ] as CaseLoad[]
-      getUserCaseLoads.mockResolvedValue(caseLoads)
+      const prisonCaseLoads: PrisonCaseLoad[] = caseLoads.map((caseload: CaseLoad) => ({
+        caseLoadId: caseload.id,
+        description: caseload.name,
+        type: 'INST',
+        caseloadFunction: caseload.function,
+        currentlyActive: caseload.id === 'MDI',
+      }))
+      const response: GetCaseLoadsResponse = {
+        username: 'TEST_USER',
+        active: true,
+        accountType: 'GENERAL',
+        activeCaseload: caseLoads[0],
+        caseloads: caseLoads,
+      }
+      hmppsManageUsersClient.getUserCaseLoads.mockResolvedValue(response)
 
       const result = await userService.getUser(token)
 
       expect(result).toEqual({
-        activeCaseLoad: caseLoads[0],
-        allCaseLoads: caseLoads,
+        activeCaseLoadId: 'MDI',
+        activeCaseLoad: prisonCaseLoads[0],
+        allCaseLoads: prisonCaseLoads,
         displayName: 'John Smith',
         name: 'john smith',
       })

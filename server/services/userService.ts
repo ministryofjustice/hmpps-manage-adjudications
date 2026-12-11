@@ -2,15 +2,14 @@ import { jwtDecode } from 'jwt-decode'
 import { Request } from 'express'
 import { convertToTitleCase, hasAnyRole } from '../utils/utils'
 import HmppsAuthClient from '../data/hmppsAuthClient'
-import PrisonApiClient, { CaseLoad } from '../data/prisonApiClient'
-import HmppsManageUsersClient, { type User } from '../data/hmppsManageUsersClient'
+import HmppsManageUsersClient, { type PrisonCaseLoad, type User } from '../data/hmppsManageUsersClient'
 import type { ApiPageRequest, ApiPageResponse } from '../data/ApiData'
 
 interface UserDetails {
   name: string
   displayName: string
-  allCaseLoads: CaseLoad[] | string[]
-  activeCaseLoad: CaseLoad
+  allCaseLoads: PrisonCaseLoad[] | string[]
+  activeCaseLoad: PrisonCaseLoad
 }
 
 export interface StaffSearchByName {
@@ -62,14 +61,24 @@ export default class UserService {
   }
 
   async getUser(token: string): Promise<UserDetails> {
-    const user = await this.hmppsManageUsersClient.getUser(token)
-    const allCaseLoads = await new PrisonApiClient(token).getUserCaseLoads()
+    const [user, { activeCaseload, caseloads = [] }] = await Promise.all([
+      this.hmppsManageUsersClient.getUser(token),
+      this.hmppsManageUsersClient.getUserCaseLoads(token),
+    ])
+    const allCaseLoads: PrisonCaseLoad[] = caseloads.map(c => ({
+      caseLoadId: c.id,
+      description: c.name,
+      type: 'INST',
+      caseloadFunction: c.function,
+      currentlyActive: c.id === activeCaseload?.id,
+    }))
+    const activeCaseLoad = allCaseLoads.find(caseLoad => caseLoad.caseLoadId === user.activeCaseLoadId)
 
     return {
       ...user,
       displayName: convertToTitleCase(user.name as string),
       allCaseLoads,
-      activeCaseLoad: allCaseLoads.find((caseLoad: CaseLoad) => caseLoad.currentlyActive),
+      activeCaseLoad,
     }
   }
 

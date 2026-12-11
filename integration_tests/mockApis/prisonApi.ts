@@ -1,6 +1,5 @@
 import { SuperAgentRequest } from 'superagent'
 import { stubFor } from './wiremock'
-import { CaseLoad } from '../../server/data/prisonApiClient'
 
 const stubPing = (status = 200): SuperAgentRequest =>
   stubFor({
@@ -12,27 +11,6 @@ const stubPing = (status = 200): SuperAgentRequest =>
       status,
       headers: { 'Content-Type': 'application/json;charset=UTF-8' },
       jsonBody: { status: 'UP' },
-    },
-  })
-
-const stubUserCaseloads = (caseloads: CaseLoad[]): SuperAgentRequest =>
-  stubFor({
-    request: {
-      method: 'GET',
-      url: '/prisonApi/api/users/me/caseLoads',
-    },
-    response: {
-      status: 200,
-      headers: {
-        'Content-Type': 'application/json;charset=UTF-8',
-      },
-      jsonBody: caseloads || [
-        {
-          caseLoadId: 'MDI',
-          description: 'Moorland',
-          currentlyActive: true,
-        },
-      ],
     },
   })
 
@@ -115,7 +93,6 @@ const stubGetMovementByOffender = ({ response = [], status = 200 }): SuperAgentR
 
 export default {
   stubPing,
-  stubUserCaseloads,
   stubGetPrisonerDetails,
   stubGetSecondaryLanguages,
   stubGetBatchPrisonerDetails,

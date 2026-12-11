@@ -2,6 +2,7 @@ import { Response, SuperAgentRequest } from 'superagent'
 import { stubFor } from './wiremock'
 import type { ApiPageResponse } from '../../server/data/ApiData'
 import type { StaffSearchByName } from '../../server/services/userService'
+import { GetCaseLoadsResponse } from '../../server/data/hmppsManageUsersClient'
 
 const stubPing = (status = 200): SuperAgentRequest =>
   stubFor({
@@ -133,6 +134,31 @@ const stubGetEmail = ({
     },
   })
 
+const stubUserCaseloads = (getCaseloadsResponse: GetCaseLoadsResponse): SuperAgentRequest =>
+  stubFor({
+    request: {
+      method: 'GET',
+      url: '/users/users/me/caseloads',
+    },
+    response: {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/json;charset=UTF-8',
+      },
+      jsonBody: getCaseloadsResponse || {
+        username: 'USER1',
+        active: true,
+        accountType: 'GENERAL',
+        activeCaseload: 'MDI',
+        caseloads: {
+          id: 'MDI',
+          name: 'Moorland',
+          function: 'GENERAL',
+        },
+      },
+    },
+  })
+
 export default {
   stubPing,
   stubAuthUser: (args?: { username?: string; activeCaseLoadId?: string }): Promise<Response> =>
@@ -142,4 +168,5 @@ export default {
   stubGetUser,
   stubGetUserFromNames,
   stubGetEmail,
+  stubUserCaseloads,
 }
