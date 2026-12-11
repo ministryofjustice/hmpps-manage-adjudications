@@ -8,7 +8,10 @@ context('Home page - not reviewer', () => {
     cy.task('reset')
     cy.task('stubSignIn', ['ROLE_NOT_REVIEWER'])
     cy.task('stubAuthUser')
-    cy.task('stubGetAgency', { agencyId: 'MDI', response: { agencyId: 'MDI', description: 'Moorland (HMP & YOI)' } })
+    cy.task('stubGetAgency', {
+      agencyId: 'MDI',
+      response: { agencyId: 'MDI', description: 'Moorland (HMP & YOI)', agencyType: 'PRISON', active: true },
+    })
     cy.signIn()
   })
 
@@ -32,7 +35,10 @@ context('Home page', () => {
     cy.task('reset')
     cy.task('stubSignIn')
     cy.task('stubAuthUser')
-    cy.task('stubGetAgency', { agencyId: 'MDI', response: { agencyId: 'MDI', description: 'Moorland (HMP & YOI)' } })
+    cy.task('stubGetAgency', {
+      agencyId: 'MDI',
+      response: { agencyId: 'MDI', description: 'Moorland (HMP & YOI)', agencyType: 'PRISON', active: true },
+    })
     cy.signIn()
   })
 

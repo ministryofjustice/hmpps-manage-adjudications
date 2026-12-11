@@ -859,11 +859,11 @@ context('Hearing details page', () => {
     })
     cy.task('stubGetAgency', {
       agencyId: 'MDI',
-      response: { agencyId: 'MDI', description: 'Moorland (HMP & YOI)' },
+      response: { agencyId: 'MDI', description: 'Moorland (HMP & YOI)', agencyType: 'PRISON', active: true },
     })
     cy.task('stubGetAgency', {
       agencyId: 'LEI',
-      response: { agencyId: 'LEI', description: 'Leeds (HMP)' },
+      response: { agencyId: 'LEI', description: 'Leeds (HMP)', agencyType: 'PRISON', active: true },
     })
     cy.signIn()
   })

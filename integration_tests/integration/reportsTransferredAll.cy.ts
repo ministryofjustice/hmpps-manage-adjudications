@@ -14,8 +14,14 @@ context('Reports transferred out', () => {
     cy.task('reset')
     cy.task('stubSignIn')
     cy.task('stubAuthUser')
-    cy.task('stubGetAgency', { agencyId: 'MDI', response: { agencyId: 'MDI', description: 'Moorland (HMP & YOI)' } })
-    cy.task('stubGetAgency', { agencyId: 'LEI', response: { agencyId: 'LEI', description: 'LEICESTER (HMP)' } })
+    cy.task('stubGetAgency', {
+      agencyId: 'MDI',
+      response: { agencyId: 'MDI', description: 'Moorland (HMP & YOI)', agencyType: 'PRISON', active: true },
+    })
+    cy.task('stubGetAgency', {
+      agencyId: 'LEI',
+      response: { agencyId: 'LEI', description: 'LEICESTER (HMP)', agencyType: 'PRISON', active: true },
+    })
     cy.signIn()
     cy.task('stubGetAgencyReportCounts', {
       response: { reviewTotal: 10, transferReviewTotal: 3, transferOutTotal: 1, transferAllTotal: 4 },

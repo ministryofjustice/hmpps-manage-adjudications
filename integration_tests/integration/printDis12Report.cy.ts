@@ -89,7 +89,10 @@ context('Print notice of being placed on report (DIS 1 and 2)', () => {
         }),
       },
     })
-    cy.task('stubGetAgency', { agencyId: 'MDI', response: { agencyId: 'MDI', description: 'Moorland (HMP & YOI)' } })
+    cy.task('stubGetAgency', {
+      agencyId: 'MDI',
+      response: { agencyId: 'MDI', description: 'Moorland (HMP & YOI)', agencyType: 'PRISON', active: true },
+    })
     cy.task('stubGetUser', { username: 'USER1', response: testData.userFromUsername() })
     cy.signIn()
   })
