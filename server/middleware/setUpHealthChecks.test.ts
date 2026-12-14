@@ -22,11 +22,31 @@ describe('setUpHealthChecks', () => {
     expect(checkedApis()).not.toContain('curious')
   })
 
+  it('does not check the Permissions API while the high-profile prisoner check is off', () => {
+    expect(config.features.highProfilePrisonersEnabled).toBe(false)
+    expect(checkedApis()).not.toContain('permissions')
+  })
+
   it('checks every other configured API', () => {
-    const expected = Object.keys(config.apis).filter(name => name !== 'curious')
+    const expected = Object.keys(config.apis).filter(name => !['curious', 'permissions'].includes(name))
     expect(checkedApis()).toEqual(expected)
     expect(monitoringMiddleware).toHaveBeenCalledWith(
       expect.objectContaining({ healthComponents: expected.map(name => ({ name })) }),
     )
+  })
+
+  it('checks the Permissions API when the high-profile prisoner check is on', () => {
+    process.env.HIGH_PROFILE_PRISONERS_ENABLED = 'true'
+    try {
+      jest.isolateModules(() => {
+        jest.clearAllMocks()
+        // eslint-disable-next-line global-require, @typescript-eslint/no-require-imports
+        require('./setUpHealthChecks').default(applicationInfo)
+      })
+      expect(checkedApis()).toContain('permissions')
+      expect(checkedApis()).not.toContain('curious')
+    } finally {
+      delete process.env.HIGH_PROFILE_PRISONERS_ENABLED
+    }
   })
 })
