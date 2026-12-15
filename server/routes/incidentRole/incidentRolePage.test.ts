@@ -27,7 +27,6 @@ beforeEach(() => {
       id: 100,
       prisonerNumber: 'G6415GD',
       dateTimeOfIncident: '2022-03-23T09:10:00',
-      locationId: 2,
     }),
   })
 
@@ -36,7 +35,6 @@ beforeEach(() => {
       id: 34,
       prisonerNumber: 'G6415GD',
       dateTimeOfIncident: '2022-03-23T09:10:00',
-      locationId: 2,
     }),
   })
 })

@@ -4,7 +4,6 @@ import { resetStubs, getSentAuditEvents } from './integration_tests/mockApis/wir
 import prisonApi from './integration_tests/mockApis/prisonApi'
 import prisonRegisterApi from './integration_tests/mockApis/prisonRegisterApi'
 import locationsInsidePrisonApi from './integration_tests/mockApis/locationsInsidePrisonApi'
-import nomisSyncPrisonerMappingApi from './integration_tests/mockApis/nomisSyncPrisonerMappingApi'
 import curiousApi from './integration_tests/mockApis/curiousApi'
 import auth from './integration_tests/mockApis/auth'
 import prisonerSearch from './integration_tests/mockApis/prisonerSearch'
@@ -106,14 +105,12 @@ export default defineConfig({
         stubPrisonApiPing: status => prisonApi.stubPing(status),
         stubPrisonRegisterApiPing: status => prisonRegisterApi.stubPrisonRegisterApiPing(status),
         stubLocationsInsidePrisonApiPing: status => locationsInsidePrisonApi.stubPing(status),
-        stubNomisSyncPrisonerMappingApiPing: status => nomisSyncPrisonerMappingApi.stubPing(status),
         stubAdjudicationsPing: status => adjudications.stubPing(status),
         stubFEComponentsAPIPing: status => feComponent.stubPing(status),
         stubGetPrisonerDetails: prisonApi.stubGetPrisonerDetails,
         stubGetLocations: locationsInsidePrisonApi.stubGetLocations,
         stubGetAdjudicationLocations: locationsInsidePrisonApi.stubGetAdjudicationLocations,
         stubGetLocation: locationsInsidePrisonApi.stubGetLocation,
-        stubGetNomisLocationId: nomisSyncPrisonerMappingApi.stubGetNomisLocationId,
         stubGetAgency: prisonRegisterApi.stubPrisonRegisterMockAgency,
         stubGetSecondaryLanguages: prisonApi.stubGetSecondaryLanguages,
         stubGetBatchPrisonerDetails: prisonApi.stubGetBatchPrisonerDetails,

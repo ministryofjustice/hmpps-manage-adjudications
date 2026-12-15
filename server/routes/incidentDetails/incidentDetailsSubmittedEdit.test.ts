@@ -27,7 +27,7 @@ beforeEach(() => {
 
   placeOnReportService.getDraftIncidentDetailsForEditing.mockResolvedValue({
     dateTime: { date: '08/11/2021', time: { hour: '10', minute: '00' } },
-    locationId: 1234,
+    locationUuid: 'location-1',
     startedByUserId: 'TESTER2_GEN',
     chargeNumber: '1524493',
     dateTimeOfDiscovery: { date: '08/11/2021', time: { hour: '10', minute: '00' } },
@@ -113,7 +113,7 @@ describe('POST /incident-details/<PRN>/<id>/submitted/edit', () => {
       .send({
         incidentDate: { date: '27/10/2021', time: { hour: '13', minute: '30' } },
         discoveryDate: { date: '27/10/2021', time: { hour: '13', minute: '30' } },
-        locationId: 2,
+        locationUuid: 'location-1',
         discoveryRadioSelected: 'Yes',
       })
       .expect(302)
@@ -139,7 +139,7 @@ describe('POST /incident-details/<PRN>/<id>/submitted/edit', () => {
       .send({
         incidentDate: { date: '27/10/2021', time: { hour: '13', minute: '30' } },
         discoveryDate: { date: '27/10/2021', time: { hour: '13', minute: '30' } },
-        locationId: 2,
+        locationUuid: 'location-1',
         discoveryRadioSelected: 'Yes',
       })
       .expect(302)
@@ -155,7 +155,7 @@ describe('POST /incident-details/<PRN>/<id>/submitted/edit', () => {
       )
       .send({
         incidentDate: { date: '27/10/2021', time: { hour: '66', minute: '30' } },
-        locationId: 2,
+        locationUuid: 'location-1',
         discoveryRadioSelected: 'Yes',
       })
       .expect('Content-Type', /html/)
@@ -176,7 +176,7 @@ describe('POST /incident-details/<PRN>/<id>/submitted/edit', () => {
       .send({
         incidentDate: { date: '27/10/2021', time: { hour: '13', minute: '30' } },
         discoveryDate: { date: '27/10/2021', time: { hour: '13', minute: '30' } },
-        locationId: 2,
+        locationUuid: 'location-1',
         discoveryRadioSelected: 'Yes',
       })
       .expect('Content-Type', /html/)

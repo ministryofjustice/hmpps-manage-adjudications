@@ -22,7 +22,6 @@ context('Prisoner has been placed on report', () => {
           ...testData.reportedAdjudication({
             chargeNumber: '1524242',
             prisonerNumber: 'G6415GD',
-            locationId: 25538,
             locationUuid: 'location-1',
             offenceDetails: { offenceCode: 1001 },
             hearings: [testData.singleHearing({ dateTimeOfHearing: '2025-11-15T09:00:00' })],

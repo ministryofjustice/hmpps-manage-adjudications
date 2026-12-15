@@ -52,7 +52,6 @@ context("Inad refers to gov who doesn't proceed - hearing outcome is REFER_GOV",
               hearing: testData.singleHearing({
                 dateTimeOfHearing: '2030-01-04T09:00:00',
                 id: 987,
-                locationId: 123,
                 locationUuid: 'location-1',
                 oicHearingType: OicHearingType.INAD_ADULT,
               }),
@@ -129,7 +128,6 @@ context("Inad refers to gov who doesn't proceed - hearing outcome is REFER_GOV",
                 hearing: testData.singleHearing({
                   dateTimeOfHearing: '2030-01-04T09:00:00',
                   id: 987,
-                  locationId: 123,
                   locationUuid: 'location-1',
                   oicHearingType: OicHearingType.INAD_ADULT,
                   outcome: testData.hearingOutcome({
@@ -173,7 +171,6 @@ context("Inad refers to gov who doesn't proceed - hearing outcome is REFER_GOV",
                 hearing: testData.singleHearing({
                   dateTimeOfHearing: '2030-01-04T09:00:00',
                   id: 987,
-                  locationId: 123,
                   locationUuid: 'location-1',
                   oicHearingType: OicHearingType.INAD_ADULT,
                   outcome: testData.hearingOutcome({
@@ -274,7 +271,6 @@ context('Inad refers to gov after hearing', () => {
               hearing: testData.singleHearing({
                 dateTimeOfHearing: '2030-01-04T09:00:00',
                 id: 987,
-                locationId: 123,
                 locationUuid: 'location-1',
                 oicHearingType: OicHearingType.GOV_ADULT,
               }),
@@ -310,11 +306,6 @@ context('Inad refers to gov after hearing', () => {
         key: 'MDI-Adj-1',
         localName: 'Adj 1',
       },
-    })
-
-    cy.task('stubGetNomisLocationId', {
-      dpsLocationId: 'location-1',
-      response: { nomisLocationId: 123 },
     })
 
     cy.task('stubGetAdjudicationLocations', {
@@ -376,7 +367,6 @@ context('Inad refers to gov after hearing', () => {
                 hearing: testData.singleHearing({
                   dateTimeOfHearing: '2030-01-04T09:00:00',
                   id: 987,
-                  locationId: 123,
                   locationUuid: 'location-1',
                   oicHearingType: OicHearingType.GOV_ADULT,
                   outcome: testData.hearingOutcome({
@@ -421,7 +411,6 @@ context('Inad refers to gov after hearing', () => {
                 hearing: testData.singleHearing({
                   dateTimeOfHearing: '2030-01-04T09:00:00',
                   id: 987,
-                  locationId: 123,
                   locationUuid: 'location-1',
                   oicHearingType: OicHearingType.GOV_ADULT,
                   outcome: testData.hearingOutcome({
@@ -471,7 +460,6 @@ context('Inad refers to gov after hearing', () => {
                 hearing: testData.singleHearing({
                   dateTimeOfHearing: '2030-01-04T09:00:00',
                   id: 987,
-                  locationId: 123,
                   locationUuid: 'location-1',
                   oicHearingType: OicHearingType.GOV_ADULT,
                   outcome: testData.hearingOutcome({
@@ -505,7 +493,6 @@ context('Inad refers to gov after hearing', () => {
                 hearing: testData.singleHearing({
                   dateTimeOfHearing: '2030-01-04T09:00:00',
                   id: 987,
-                  locationId: 123,
                   locationUuid: 'location-1',
                   oicHearingType: OicHearingType.GOV_ADULT,
                 }),

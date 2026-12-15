@@ -98,7 +98,6 @@ describe('placeOnReportService', () => {
 
       const result = await service.startNewDraftAdjudication(
         '2021-10-28T15:40:25.884',
-        3,
         'location-1',
         'G2996UX',
         user,
@@ -108,7 +107,6 @@ describe('placeOnReportService', () => {
       expect(startNewDraftAdjudication).toHaveBeenCalledWith({
         dateTimeOfIncident: '2021-10-28T15:40:25.884',
         dateTimeOfDiscovery: '2021-10-29T15:40:25.884',
-        locationId: 3,
         locationUuid: 'location-1',
         prisonerNumber: 'G2996UX',
         agencyId: 'MDI',
@@ -137,7 +135,6 @@ describe('placeOnReportService', () => {
 
       await service.startNewDraftAdjudication(
         '2021-10-28T15:40:25.884',
-        3,
         'location-1',
         'G2996UX',
         user,
@@ -147,7 +144,6 @@ describe('placeOnReportService', () => {
       expect(startNewDraftAdjudication).toHaveBeenCalledWith({
         dateTimeOfIncident: '2021-10-28T15:40:25.884',
         dateTimeOfDiscovery: '2021-10-29T15:40:25.884',
-        locationId: 3,
         locationUuid: 'location-1',
         prisonerNumber: 'G2996UX',
         agencyId: 'MDI',
@@ -174,7 +170,6 @@ describe('placeOnReportService', () => {
           prisonerNumber: 'G6123VU',
           dateTimeOfIncident: '2021-11-04T07:20:00',
           dateTimeOfDiscovery: '2021-11-05T07:20:00',
-          locationId: 25538,
           locationUuid: 'location-1',
           incidentStatement: {
             statement:
@@ -233,7 +228,6 @@ describe('placeOnReportService', () => {
           prisonerNumber: 'G6123VU',
           dateTimeOfIncident: '2021-11-04T07:20:00',
           dateTimeOfDiscovery: '2021-11-05T07:21:00',
-          locationId: 25655,
           locationUuid: 'location-2',
           incidentStatement: {
             statement:
@@ -292,7 +286,6 @@ describe('placeOnReportService', () => {
           prisonerNumber: 'G6123VU',
           dateTimeOfIncident: '2021-11-04T07:20:00',
           dateTimeOfDiscovery: '2021-11-05T07:21:00',
-          locationId: 25655,
           locationUuid: 'location-2',
           incidentStatement: {
             statement:
@@ -397,7 +390,6 @@ describe('placeOnReportService', () => {
         id: 4,
         prisonerNumber: 'A12345',
         dateTimeOfIncident: '2020-12-10T10:00:00',
-        locationId: 2,
         locationUuid: 'location-1',
         incidentStatement: {
           statement: 'This is a statement',
@@ -413,7 +405,6 @@ describe('placeOnReportService', () => {
           id: 4,
           prisonerNumber: 'A12345',
           dateTimeOfIncident: '2020-12-10T10:00:00',
-          locationId: 2,
           locationUuid: 'location-1',
           incidentStatement: null,
         }),
@@ -427,7 +418,6 @@ describe('placeOnReportService', () => {
           id: 4,
           prisonerNumber: 'A12345',
           dateTimeOfIncident: '2020-12-10T10:00:00',
-          locationId: 2,
           locationUuid: 'location-1',
           incidentStatement: {
             statement: 'This is a statement',
@@ -441,7 +431,6 @@ describe('placeOnReportService', () => {
         draftAdjudication: testData.draftAdjudication({
           id: 4,
           prisonerNumber: 'A12345',
-          locationId: 2,
           locationUuid: 'location-1',
           dateTimeOfIncident: '2020-12-10T10:00:00',
           incidentStatement: {
@@ -457,7 +446,6 @@ describe('placeOnReportService', () => {
         draftAdjudication: testData.draftAdjudication({
           id: 4,
           prisonerNumber: 'A12345',
-          locationId: 2,
           locationUuid: 'location-1',
           dateTimeOfIncident: '2020-12-10T10:00:00',
           incidentStatement: {
@@ -486,7 +474,6 @@ describe('placeOnReportService', () => {
       const expectedResult = {
         dateTime: { date: '08/11/2021', time: { hour: '10', minute: '00' } },
         dateTimeOfDiscovery: { date: '09/11/2021', time: { hour: '10', minute: '00' } },
-        locationId: 1234,
         locationUuid: 'location-1',
         chargeNumber: null as never,
         startedByUserId: 'USER1',
@@ -498,7 +485,6 @@ describe('placeOnReportService', () => {
           prisonerNumber: 'A12345',
           dateTimeOfIncident: '2021-11-08T10:00:00',
           dateTimeOfDiscovery: '2021-11-09T10:00:00',
-          locationId: 1234,
           locationUuid: 'location-1',
         }),
       })
@@ -525,7 +511,6 @@ describe('placeOnReportService', () => {
       const response = await service.editDraftIncidentDetails(
         4,
         '2021-11-09T13:55:34.143Z',
-        12123123,
         'location-1',
         user,
         '2021-11-10T13:55:34.143Z',
@@ -534,7 +519,6 @@ describe('placeOnReportService', () => {
       expect(editDraftIncidentDetails).toHaveBeenCalledWith(4, {
         dateTimeOfIncident: '2021-11-09T13:55:34.143Z',
         dateTimeOfDiscovery: '2021-11-10T13:55:34.143Z',
-        locationId: 12123123,
         locationUuid: 'location-1',
         removeExistingOffences: false,
       })

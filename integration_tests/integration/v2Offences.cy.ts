@@ -18,7 +18,6 @@ const originalDraftTestOne = {
     chargeNumber: '12345',
     prisonerNumber: 'G6415GD',
     dateTimeOfIncident: '2021-11-03T13:10:00',
-    locationId: 25538,
     locationUuid: 'location-1',
     incidentRole: {
       roleCode: null,
@@ -42,7 +41,6 @@ const reportedAdjudicationTestOne = testData.reportedAdjudication({
   chargeNumber: '12345',
   prisonerNumber: 'G6415GD',
   dateTimeOfIncident: '2021-11-03T13:10:00',
-  locationId: 25538,
   locationUuid: 'location-1',
   incidentRole: {},
   offenceDetails: {
@@ -61,7 +59,6 @@ const yoiOriginalDraftTestOne = {
     chargeNumber: '123456',
     prisonerNumber: 'G6415GD',
     dateTimeOfIncident: '2021-11-03T13:10:00',
-    locationId: 25538,
     locationUuid: 'location-1',
     incidentRole: {
       roleCode: null,
@@ -86,7 +83,6 @@ const yoiReportedAdjudicationTestOne = testData.reportedAdjudication({
   prisonerNumber: 'G6415GD',
   isYouthOffender: true,
   dateTimeOfIncident: '2021-11-03T13:10:00',
-  locationId: 25538,
   locationUuid: 'location-1',
   incidentRole: {},
   offenceDetails: {

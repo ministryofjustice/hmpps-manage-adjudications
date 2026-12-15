@@ -22,7 +22,6 @@ MANAGE_ADJUDICATIONS_API_URL=https://manage-adjudications-api-dev.hmpps.service.
 PRISON_API_URL=https://prison-api-dev.prison.service.justice.gov.uk
 PRISON_REGISTER_API_URL=https://prison-register-dev.hmpps.service.justice.gov.uk
 LOCATIONS_INSIDE_PRISON_API_URL=https://locations-inside-prison-api-dev.hmpps.service.justice.gov.uk
-NOMIS_SYNC_PRISONER_MAPPING_API_URL=https://nomis-sync-prisoner-mapping-dev.hmpps.service.justice.gov.uk
 DIGITAL_PRISON_SERVICE_URL=https://digital-dev.prison.service.justice.gov.uk
 PRISONER_PROFILE_SERVICE_URL=http://prisoner-dev.digital.prison.service.justice.gov.uk
 CURIOUS_API_URL=https://testservices.sequation.net/sequation-virtual-campus2-api

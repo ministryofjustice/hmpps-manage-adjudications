@@ -50,7 +50,6 @@ context('Enter hearing outcome', () => {
               hearing: testData.singleHearing({
                 dateTimeOfHearing: '2023-01-23T17:00:00',
                 id: 68,
-                locationId: 775,
                 outcome: testData.hearingOutcome({
                   adjudicator: 'JSMITH_GEN',
                   optionalItems: { details: 'A reason for referral' },
@@ -72,7 +71,6 @@ context('Enter hearing outcome', () => {
               hearing: testData.singleHearing({
                 dateTimeOfHearing: '2023-01-23T17:00:00',
                 id: 68,
-                locationId: 775,
                 oicHearingType: OicHearingType.INAD_ADULT,
                 outcome: testData.hearingOutcome({
                   adjudicator: 'Jennifer Smith',
@@ -231,7 +229,6 @@ context('Governor username not present due to migration', () => {
               hearing: testData.singleHearing({
                 dateTimeOfHearing: '2023-01-23T17:00:00',
                 id: 68,
-                locationId: 775,
                 outcome: testData.hearingOutcome({
                   adjudicator: null,
                   optionalItems: { details: 'A reason for referral' },

@@ -12,7 +12,6 @@ const completeDraftAdjudicationResponse = (isYouthOffender: boolean) => {
       chargeNumber: '234',
       prisonerNumber: 'G6415GD',
       dateTimeOfIncident: '2021-11-03T11:09:42',
-      locationId: 234,
       locationUuid: 'location-1',
       incidentStatement: {
         statement: 'This is my statement',

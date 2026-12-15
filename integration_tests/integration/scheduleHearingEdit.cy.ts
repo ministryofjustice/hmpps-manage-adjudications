@@ -25,13 +25,11 @@ const previouslyExistingHearing = [
   testData.singleHearing({
     dateTimeOfHearing: '2029-11-20T12:00:00',
     id: 332,
-    locationId: 25538,
     locationUuid: 'location-1',
   }),
   testData.singleHearing({
     dateTimeOfHearing: '2029-12-01T11:00:00',
     id: 333,
-    locationId: 25538,
     locationUuid: 'location-1',
   }),
 ]
@@ -39,21 +37,18 @@ const previouslyExistingHearing = [
 const changedDayHearing = testData.singleHearing({
   dateTimeOfHearing: '2030-01-02T11:00:00',
   id: 333,
-  locationId: 25538,
   locationUuid: 'location-1',
 })
 
 const changedTimeHearing = testData.singleHearing({
   dateTimeOfHearing: '2030-01-01T11:30:00',
   id: 333,
-  locationId: 25538,
   locationUuid: 'location-1',
 })
 
 const changedLocationHearing = testData.singleHearing({
   dateTimeOfHearing: hearingDateTime,
   id: 333,
-  locationId: 25655,
   locationUuid: 'location-2',
 })
 
@@ -81,15 +76,6 @@ context('Schedule a hearing page', () => {
         prisonId: 'MDI',
         key: 'MDI-2',
         localName: 'Houseblock 2',
-      },
-    })
-
-    cy.task('stubGetNomisLocationId', {})
-
-    cy.task('stubGetNomisLocationId', {
-      dpsLocationId: 'location-2',
-      response: {
-        nomisLocationId: 25655,
       },
     })
 

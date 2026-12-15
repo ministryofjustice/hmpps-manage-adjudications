@@ -73,7 +73,6 @@ context('Create on behalf of', () => {
           prisonerNumber: 'G6415GD',
           dateTimeOfIncident: '2021-11-03T11:09:42',
           dateTimeOfDiscovery: '2021-11-06T11:09:42',
-          locationId: 25538,
           locationUuid: 'location-1',
           incidentStatement: {
             statement: 'This is my statement',
@@ -169,7 +168,6 @@ context('Create on behalf of', () => {
           prisonerNumber: 'G6415GD',
           dateTimeOfIncident: '2021-11-03T11:09:42',
           dateTimeOfDiscovery: '2021-11-06T11:09:42',
-          locationId: 25538,
           locationUuid: 'location-1',
           incidentStatement: {
             statement: 'This is my statement',

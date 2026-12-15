@@ -1,7 +1,6 @@
 import HmppsAuthClient from '../data/hmppsAuthClient'
 import PrisonApiClient from '../data/prisonApiClient'
 import LocationsInsidePrisonApiClient from '../data/locationsInsidePrisonApiClient'
-import NomisSyncPrisonerMappingApiClient from '../data/nomisSyncPrisonerMappingApiClient'
 import { Location, AgencyId, Agency, IncidentLocation, LocationsApiLocation } from '../data/PrisonLocationResult'
 import { User } from '../data/hmppsManageUsersClient'
 import { PrisonRegisterApi } from '../data/prisonRegisterApi'
@@ -21,12 +20,6 @@ export default class LocationService {
     return locations.filter(loc => loc.locationId > 0)
   }
 
-  async getCorrespondingNomisLocationId(dpsLocationId: string, user: User): Promise<number> {
-    const token = await this.hmppsAuthClient.getSystemClientToken(user.username)
-    const location = await new NomisSyncPrisonerMappingApiClient(token).getNomisLocationId(dpsLocationId)
-    return location.nomisLocationId
-  }
-
   async getIncidentLocation(dpsLocationId: string, user: User): Promise<LocationsApiLocation> {
     const token = await this.hmppsAuthClient.getSystemClientToken(user.username)
     return new LocationsInsidePrisonApiClient(token).getLocation(dpsLocationId)
@@ -37,7 +30,6 @@ export default class LocationService {
     const locations = await new LocationsInsidePrisonApiClient(token).getLocations(agencyId)
     // mapping the response from locationsApi with that previously received from prisonApi
     const incidentLocations = locations.map(loc => ({
-      locationId: loc.id, // TODO: MAP-2114: This is currently the Uuid - remove at a later date
       locationUuid: loc.id,
       userDescription: loc.localName,
       locationPrefix: loc.key,
@@ -70,7 +62,6 @@ export default class LocationService {
 
     const hearingLocations = locations.map(loc => {
       return {
-        locationId: loc.id, // TODO: MAP-2114: This is currently the Uuid - remove at a later date
         locationUuid: loc.id,
         userDescription: loc.localName,
         locationPrefix: loc.key,

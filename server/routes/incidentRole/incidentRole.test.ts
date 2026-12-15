@@ -53,7 +53,6 @@ describe('POST /incident-role', () => {
       .post(`${adjudicationUrls.incidentRole.urls.start(100)}?selectedPerson=G2678PF`)
       .send({
         incidentDate: { date: '27/10/2021', time: { hour: '13', minute: '30' } },
-        locationId: 2,
         currentRadioSelected: 'incited',
         incitedInput: 'G2678PF',
       })
@@ -65,7 +64,6 @@ describe('POST /incident-role', () => {
       .post(`${adjudicationUrls.incidentRole.urls.start(100)}?selectedPerson=G2678PF`)
       .send({
         incidentDate: { date: '27/10/2021', time: { hour: '11', minute: '30' } },
-        locationId: 2,
       })
       .expect(res => {
         expect(res.text).toContain('There is a problem')

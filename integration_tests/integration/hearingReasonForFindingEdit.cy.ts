@@ -14,7 +14,6 @@ const testData = new TestData()
 const historyWithCompleteAndDismissedFinding = [
   {
     hearing: testData.singleHearing({
-      locationId: 234,
       dateTimeOfHearing: '2030-01-07T11:00:00',
       outcome: testData.hearingOutcome({
         code: HearingOutcomeCode.COMPLETE,
@@ -56,14 +55,6 @@ context('What is the reason for this finding?', () => {
         lastName: 'SMITH',
       }),
     })
-    cy.task('stubGetLocation', {
-      locationId: 234,
-      response: {
-        locationId: 234,
-        agencyId: 'MDI',
-        userDescription: 'Adj 2',
-      },
-    })
     cy.signIn()
     cy.task('stubGetReportedAdjudication', {
       id: 100,
@@ -76,7 +67,6 @@ context('What is the reason for this finding?', () => {
             testData.singleHearing({
               dateTimeOfHearing: '2023-01-23T17:00:00',
               id: 1,
-              locationId: 775,
               outcome: testData.hearingOutcome({
                 code: HearingOutcomeCode.COMPLETE,
                 optionalItems: { plea: HearingOutcomePlea.GUILTY, finding: HearingOutcomeFinding.CHARGE_PROVED },
@@ -112,7 +102,6 @@ context('What is the reason for this finding?', () => {
             testData.singleHearing({
               dateTimeOfHearing: '2023-01-23T17:00:00',
               id: 1,
-              locationId: 775,
               outcome: testData.hearingOutcome({
                 code: HearingOutcomeCode.COMPLETE,
                 optionalItems: { plea: HearingOutcomePlea.GUILTY, finding: HearingOutcomeFinding.CHARGE_PROVED },

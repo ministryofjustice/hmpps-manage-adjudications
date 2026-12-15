@@ -109,13 +109,11 @@ const hearingDateTimeTwoFormatted = '6 January 2030 - 10:00'
 const singleHearingNoOutcome = testData.singleHearing({
   dateTimeOfHearing: hearingDateTimeOne,
   id: 987,
-  locationId: 2,
   locationUuid: 'location-2',
 })
 const hearingWithAdjournedOutcome = testData.singleHearing({
   dateTimeOfHearing: hearingDateTimeTwo,
   id: 988,
-  locationId: 2,
   locationUuid: 'location-2',
   oicHearingType: OicHearingType.INAD_ADULT,
   agencyId: 'MDI',
@@ -145,7 +143,6 @@ const historyWithTwoHearings = [
 const hearingWithReferToPoliceOutcome = testData.singleHearing({
   dateTimeOfHearing: hearingDateTimeTwo,
   id: 988,
-  locationId: 2,
   locationUuid: 'location-2',
   agencyId: 'MDI',
   oicHearingType: OicHearingType.INAD_ADULT,
@@ -160,7 +157,6 @@ const historyWithReferredHearing = [
 const chargeProvedOutcome = [
   {
     hearing: testData.singleHearing({
-      locationId: 2,
       locationUuid: 'location-2',
       dateTimeOfHearing: '2023-03-10T22:00:00',
       oicHearingType: OicHearingType.INAD_ADULT,

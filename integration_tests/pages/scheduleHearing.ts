@@ -13,9 +13,9 @@ export default class ScheduleHearingPage extends Page {
 
   timeInputMinutes = (): PageElement => cy.get('[data-qa="hearingDate[time][minute]"]')
 
-  locationSelector = (): PageElement => cy.get('#locationId')
+  locationSelector = (): PageElement => cy.get('#locationUuid')
 
-  locationSelectorSelectedOption = (): PageElement => cy.get('#locationId option:selected')
+  locationSelectorSelectedOption = (): PageElement => cy.get('#locationUuid option:selected')
 
   submitButton = (): PageElement => cy.get('[data-qa="schedule-hearing-submit"]')
 

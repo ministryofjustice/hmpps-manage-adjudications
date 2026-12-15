@@ -27,7 +27,7 @@ beforeEach(() => {
 
   placeOnReportService.getDraftIncidentDetailsForEditing.mockResolvedValue({
     dateTime: { date: '08/11/2021', time: { hour: '10', minute: '00' } },
-    locationId: 1234,
+    locationUuid: 'location-1',
     startedByUserId: 'TESTER2_GEN',
     dateTimeOfDiscovery: { date: '08/11/2021', time: { hour: '10', minute: '00' } },
   })
@@ -45,7 +45,6 @@ beforeEach(() => {
       id: 34,
       prisonerNumber: 'G6415GD',
       dateTimeOfIncident: '2021-10-27T13:30:17.808Z',
-      locationId: 2,
     }),
   })
 
@@ -79,7 +78,7 @@ describe('POST /incident-details/<PRN>/<id>/edit', () => {
       .send({
         incidentDate: { date: '27/10/2021', time: { hour: '13', minute: '30' } },
         discoveryDate: { date: '27/10/2021', time: { hour: '13', minute: '30' } },
-        locationId: 2,
+        locationUuid: 'location-1',
         discoveryRadioSelected: 'Yes',
       })
       .expect(302)
@@ -92,7 +91,6 @@ describe('POST /incident-details/<PRN>/<id>/edit', () => {
         prisonerNumber: 'G6415GD',
         dateTimeOfIncident: '2021-10-27T13:30:17.808Z',
         dateTimeOfDiscovery: '2021-10-27T13:30:17.808Z',
-        locationId: 2,
         offenceDetails: {
           offenceCode: 16001,
           offenceRule: {
@@ -110,7 +108,7 @@ describe('POST /incident-details/<PRN>/<id>/edit', () => {
       .send({
         incidentDate: { date: '27/10/2021', time: { hour: '13', minute: '30' } },
         discoveryDate: { date: '27/10/2021', time: { hour: '13', minute: '30' } },
-        locationId: 2,
+        locationUuid: 'location-1',
         discoveryRadioSelected: 'Yes',
       })
       .expect(302)
@@ -121,7 +119,7 @@ describe('POST /incident-details/<PRN>/<id>/edit', () => {
       .post(adjudicationUrls.incidentDetails.urls.edit('G6415GD', 34))
       .send({
         incidentDate: { date: '27/10/2021', time: { hour: '66', minute: '30' } },
-        locationId: 2,
+        locationUuid: 'location-1',
         discoveryRadioSelected: 'Yes',
       })
       .expect('Content-Type', /html/)
@@ -137,7 +135,7 @@ describe('POST /incident-details/<PRN>/<id>/edit', () => {
       .send({
         incidentDate: { date: '27/10/2021', time: { hour: '12', minute: '30' } },
         discoveryDate: { date: '27/10/2021', time: { hour: '12', minute: '30' } },
-        locationId: 2,
+        locationUuid: 'location-1',
         discoveryRadioSelected: 'Yes',
       })
       .expect('Content-Type', /html/)

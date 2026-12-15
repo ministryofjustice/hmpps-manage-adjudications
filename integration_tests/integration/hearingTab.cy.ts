@@ -48,14 +48,12 @@ const reportedAdjudicationResponse = (
 const singleHearingNoOutcome = testData.singleHearing({
   dateTimeOfHearing: hearingDateTimeOne,
   id: 987,
-  locationId: 123,
   locationUuid: 'location-1',
 })
 
 const hearingWithAdjournedOutcome = testData.singleHearing({
   dateTimeOfHearing: hearingDateTimeTwo,
   id: 988,
-  locationId: 234,
   locationUuid: 'location-2',
   oicHearingType: OicHearingType.INAD_ADULT,
   agencyId: 'MDI',
@@ -72,7 +70,6 @@ const hearingWithAdjournedOutcome = testData.singleHearing({
 const hearingOutcomeEnteredInNOMIS = testData.singleHearing({
   dateTimeOfHearing: hearingDateTimeTwo,
   id: 988,
-  locationId: 234,
   locationUuid: 'location-2',
   oicHearingType: OicHearingType.GOV_ADULT,
   outcome: {
@@ -85,7 +82,6 @@ const hearingOutcomeEnteredInNOMIS = testData.singleHearing({
 const hearingWithReferToPoliceOutcome = testData.singleHearing({
   dateTimeOfHearing: hearingDateTimeTwo,
   id: 988,
-  locationId: 234,
   locationUuid: 'location-2',
   agencyId: 'LEI',
   oicHearingType: OicHearingType.INAD_ADULT,
@@ -95,7 +91,6 @@ const hearingWithReferToPoliceOutcome = testData.singleHearing({
 const hearingWithReferToInAdOutcome = testData.singleHearing({
   dateTimeOfHearing: hearingDateTimeTwo,
   id: 988,
-  locationId: 234,
   locationUuid: 'location-2',
   oicHearingType: OicHearingType.GOV_ADULT,
   outcome: testData.hearingOutcome({
@@ -186,7 +181,6 @@ const historyWithInAdReferredHearingAndScheduleHearingReferralOutcome = [
     hearing: testData.singleHearing({
       dateTimeOfHearing: hearingDateTimeThree,
       id: 7654,
-      locationId: 123,
       locationUuid: 'location-1',
       oicHearingType: OicHearingType.GOV_ADULT,
     }),
@@ -249,7 +243,6 @@ const historyWithPoliceReferAndReferralOutcomeNotProceed = [
 const historyWithCompleteAndDismissedFinding = [
   {
     hearing: testData.singleHearing({
-      locationId: 234,
       locationUuid: 'location-2',
       dateTimeOfHearing: hearingDateTimeThree,
       oicHearingType: OicHearingType.INAD_ADULT,
@@ -269,7 +262,6 @@ const historyWithCompleteAndDismissedFinding = [
 const historyWithCompleteAndNotProceedFinding = [
   {
     hearing: testData.singleHearing({
-      locationId: 234,
       locationUuid: 'location-2',
       dateTimeOfHearing: hearingDateTimeThree,
       outcome: testData.hearingOutcome({
@@ -289,7 +281,6 @@ const historyWithCompleteAndNotProceedFinding = [
 const historyWithCompleteAndProvedFinding = [
   {
     hearing: testData.singleHearing({
-      locationId: 234,
       locationUuid: 'location-2',
       dateTimeOfHearing: hearingDateTimeThree,
       outcome: testData.hearingOutcome({
@@ -309,7 +300,6 @@ const historyWithCompleteAndProvedFinding = [
 const historyWithInAdReferringToGovThenHearing = [
   {
     hearing: testData.singleHearing({
-      locationId: 234,
       locationUuid: 'location-2',
       dateTimeOfHearing: hearingDateTimeThree,
       outcome: testData.hearingOutcome({
@@ -341,7 +331,6 @@ const historyWithInAdReferringToGovThenHearing = [
   },
   {
     hearing: testData.singleHearing({
-      locationId: 234,
       locationUuid: 'location-2',
       dateTimeOfHearing: hearingDateTimeThree,
     }),
@@ -351,7 +340,6 @@ const historyWithInAdReferringToGovThenHearing = [
 const historyWithInAdReferringToGovThenNotProceed = [
   {
     hearing: testData.singleHearing({
-      locationId: 234,
       locationUuid: 'location-2',
       dateTimeOfHearing: hearingDateTimeThree,
       outcome: testData.hearingOutcome({
@@ -388,7 +376,6 @@ const historyWithInAdReferringToGovThenNotProceed = [
 const historyWithReferGovHearingOutcome = [
   {
     hearing: testData.singleHearing({
-      locationId: 234,
       locationUuid: 'location-2',
       dateTimeOfHearing: hearingDateTimeThree,
       oicHearingType: OicHearingType.INAD_ADULT,
@@ -419,7 +406,6 @@ const historyWithNonRemovableOutcome = [
   {
     hearing: {
       id: 834,
-      locationId: 123,
       locationUuid: 'location-1',
       dateTimeOfHearing: '2023-10-30T15:10:00',
       oicHearingType: OicHearingType.INAD_ADULT,
@@ -461,22 +447,6 @@ context('Hearing details page', () => {
         firstName: 'JOHN',
         lastName: 'SMITH',
       }),
-    })
-    cy.task('stubGetLocation', {
-      locationId: 123,
-      response: {
-        locationId: 123,
-        agencyId: 'MDI',
-        userDescription: 'Adj 1',
-      },
-    })
-    cy.task('stubGetLocation', {
-      locationId: 234,
-      response: {
-        locationId: 234,
-        agencyId: 'MDI',
-        userDescription: 'Adj 2',
-      },
     })
 
     // get one location
@@ -1202,7 +1172,6 @@ context('Hearing details page', () => {
           testData.singleHearing({
             dateTimeOfHearing: hearingDateTimeTwo,
             id: 988,
-            locationId: 234,
             locationUuid: 'location-2',
             oicHearingType: OicHearingType.INAD_ADULT,
           }),
@@ -1212,7 +1181,6 @@ context('Hearing details page', () => {
             hearing: testData.singleHearing({
               dateTimeOfHearing: hearingDateTimeTwo,
               id: 988,
-              locationId: 234,
               locationUuid: 'location-2',
               oicHearingType: OicHearingType.INAD_ADULT,
             }),
@@ -1455,7 +1423,6 @@ context('Hearing details page', () => {
       const hearingNoOutcome = testData.singleHearing({
         dateTimeOfHearing: hearingDateTimeTwo,
         id: 988,
-        locationId: 234,
         locationUuid: 'location-2',
         oicHearingType: OicHearingType.INAD_ADULT,
       })

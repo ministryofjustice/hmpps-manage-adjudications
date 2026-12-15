@@ -113,15 +113,6 @@ export default {
       },
       agent: new AgentConfig(),
     },
-    nomisSyncPrisonerMapping: {
-      url: get('NOMIS_SYNC_PRISONER_MAPPING_API_URL', 'http://localhost:8080', requiredInProduction),
-      healthPath: '/health/ping',
-      timeout: {
-        response: Number(get('NOMIS_SYNC_PRISONER_MAPPING_API_TIMEOUT_RESPONSE', 10000)),
-        deadline: Number(get('NOMIS_SYNC_PRISONER_MAPPING_API_TIMEOUT_DEADLINE', 10000)),
-      },
-      agent: new AgentConfig(),
-    },
     alert: {
       url: get('ALERT_API_URL', 'http://localhost:8080', requiredInProduction),
       healthPath: '/health/ping',

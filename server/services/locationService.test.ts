@@ -86,35 +86,30 @@ describe('locationService', () => {
       expect(result).toEqual([
         {
           agencyId: 'MDI',
-          locationId: 'location-3',
           locationUuid: 'location-3',
           locationPrefix: 'MDI-3',
           userDescription: "Prisoner's cell",
         },
         {
           agencyId: 'MDI',
-          locationId: 'location-2',
           locationUuid: 'location-2',
           locationPrefix: 'MDI-2',
           userDescription: 'Other cell',
         },
         {
           agencyId: 'MDI',
-          locationId: 'location-4',
           locationUuid: 'location-4',
           locationPrefix: 'MDI-4',
           userDescription: 'MDI-4',
         },
         {
           agencyId: 'MDI',
-          locationId: 'location-1',
           locationUuid: 'location-1',
           locationPrefix: 'MDI-1',
           userDescription: 'Place 1',
         },
         {
           agencyId: 'MDI',
-          locationId: 'location-5',
           locationUuid: 'location-5',
           locationPrefix: 'MDI-5',
           userDescription: 'Place 5',
@@ -172,42 +167,36 @@ describe('locationService', () => {
       expect(result).toEqual([
         {
           agencyId: 'MDI',
-          locationId: 'location-5',
           locationUuid: 'location-5',
           locationPrefix: 'MDI-cell-5',
           userDescription: "Prisoner's cell",
         },
         {
           agencyId: 'MDI',
-          locationId: 'location-6',
           locationUuid: 'location-6',
           locationPrefix: 'MDI-some-cell',
           userDescription: 'Other cell',
         },
         {
           agencyId: 'MDI',
-          locationId: 'location-1',
           locationUuid: 'location-1',
           locationPrefix: 'MDI-place-1',
           userDescription: 'place 1',
         },
         {
           agencyId: 'MDI',
-          locationId: 'location-2',
           locationUuid: 'location-2',
           locationPrefix: 'MDI-place-2',
           userDescription: 'place 2',
         },
         {
           agencyId: 'MDI',
-          locationId: 'location-3',
           locationUuid: 'location-3',
           locationPrefix: 'MDI-cell-3',
           userDescription: 'place 3',
         },
         {
           agencyId: 'MDI',
-          locationId: 'location-4',
           locationUuid: 'location-4',
           locationPrefix: 'MDI-place-4',
           userDescription: 'place 4',
@@ -258,35 +247,30 @@ describe('locationService', () => {
       expect(result).toEqual([
         {
           agencyId: 'MDI',
-          locationId: 'location-5',
           locationUuid: 'location-5',
           locationPrefix: 'MDI-cell-5',
           userDescription: "Prisoner's cell",
         },
         {
           agencyId: 'MDI',
-          locationId: 'location-1',
           locationUuid: 'location-1',
           locationPrefix: 'MDI-place-1',
           userDescription: 'place 1',
         },
         {
           agencyId: 'MDI',
-          locationId: 'location-2',
           locationUuid: 'location-2',
           locationPrefix: 'MDI-place-2',
           userDescription: 'place 2',
         },
         {
           agencyId: 'MDI',
-          locationId: 'location-3',
           locationUuid: 'location-3',
           locationPrefix: 'MDI-cell-3',
           userDescription: 'place 3',
         },
         {
           agencyId: 'MDI',
-          locationId: 'location-4',
           locationUuid: 'location-4',
           locationPrefix: 'MDI-place-4',
           userDescription: 'place 4',
@@ -331,28 +315,24 @@ describe('locationService', () => {
       expect(result).toEqual([
         {
           agencyId: 'MDI',
-          locationId: 'location-1',
           locationUuid: 'location-1',
           locationPrefix: 'MDI-place-1',
           userDescription: 'place 1',
         },
         {
           agencyId: 'MDI',
-          locationId: 'location-2',
           locationUuid: 'location-2',
           locationPrefix: 'MDI-place-2',
           userDescription: 'place 2',
         },
         {
           agencyId: 'MDI',
-          locationId: 'location-3',
           locationUuid: 'location-3',
           locationPrefix: 'MDI-cell-3',
           userDescription: 'place 3',
         },
         {
           agencyId: 'MDI',
-          locationId: 'location-4',
           locationUuid: 'location-4',
           locationPrefix: 'MDI-place-4',
           userDescription: 'place 4',
@@ -370,14 +350,12 @@ describe('locationService', () => {
       expect(result).toEqual([
         {
           agencyId: undefined,
-          locationId: 'location-5',
           locationUuid: 'location-5',
           locationPrefix: undefined,
           userDescription: "Prisoner's cell",
         },
         {
           agencyId: undefined,
-          locationId: 'location-6',
           locationUuid: 'location-6',
           locationPrefix: undefined,
           userDescription: 'Other cell',
@@ -413,28 +391,24 @@ describe('locationService', () => {
       expect(result).toEqual([
         {
           agencyId: 'MDI',
-          locationId: 'location-2',
           locationUuid: 'location-2',
           locationPrefix: 'ab',
           userDescription: 'ab',
         },
         {
           agencyId: 'MDI',
-          locationId: 'location-4',
           locationUuid: 'location-4',
           locationPrefix: 'gh',
           userDescription: 'gh',
         },
         {
           agencyId: 'MDI',
-          locationId: 'location-1',
           locationUuid: 'location-1',
           locationPrefix: 'ef',
           userDescription: 'place 1',
         },
         {
           agencyId: 'MDI',
-          locationId: 'location-3',
           locationUuid: 'location-3',
           locationPrefix: 'cd',
           userDescription: 'place 3',
@@ -454,28 +428,24 @@ describe('locationService', () => {
       expect(result).toEqual([
         {
           agencyId: 'MDI',
-          locationId: 'location-1',
           locationUuid: 'location-1',
           locationPrefix: 'ef',
           userDescription: 'place 1',
         },
         {
           agencyId: 'MDI',
-          locationId: 'location-2',
           locationUuid: 'location-2',
           locationPrefix: 'ab',
           userDescription: 'place-2',
         },
         {
           agencyId: 'MDI',
-          locationId: 'location-3',
           locationUuid: 'location-3',
           locationPrefix: 'cd',
           userDescription: 'place 3',
         },
         {
           agencyId: 'MDI',
-          locationId: 'location-4',
           locationUuid: 'location-4',
           locationPrefix: 'gh',
           userDescription: 'place-4',

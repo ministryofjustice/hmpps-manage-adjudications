@@ -32,7 +32,6 @@ context('Plea and finding', () => {
               hearing: testData.singleHearing({
                 dateTimeOfHearing: '2023-01-23T17:00:00',
                 id: 1,
-                locationId: 775,
                 outcome: testData.hearingOutcome({
                   code: HearingOutcomeCode.COMPLETE,
                   optionalItems: { plea: HearingOutcomePlea.GUILTY },

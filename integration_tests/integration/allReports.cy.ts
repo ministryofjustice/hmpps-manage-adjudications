@@ -271,7 +271,6 @@ context('All Completed Reports', () => {
         hearings: [
           {
             id: 68,
-            locationId: 357596,
             locationUuid: 'location-1',
             dateTimeOfHearing: '2022-11-23T17:00:00',
             oicHearingType: 'INAD_ADULT',

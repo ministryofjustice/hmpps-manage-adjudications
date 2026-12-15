@@ -35,7 +35,6 @@ beforeEach(() => {
     }),
   )
   locationService.getHearingLocations.mockResolvedValue(testData.residentialLocations())
-  locationService.getCorrespondingNomisLocationId.mockResolvedValue(27008)
   reportedAdjudicationsService.getReportedAdjudicationDetails.mockResolvedValue({
     reportedAdjudication: testData.reportedAdjudication({
       chargeNumber: '1524494',
@@ -83,7 +82,6 @@ describe('POST new schedule hearing', () => {
       .post(adjudicationUrls.scheduleHearing.urls.start('1524494'))
       .send({
         hearingDate: { date: '03/11/2045', time: { hour: '11', minute: '00' } },
-        locationId: 'location-1',
         locationUuid: 'location-1',
         hearingType: 'GOV',
       })
@@ -93,7 +91,6 @@ describe('POST new schedule hearing', () => {
         expect(reportedAdjudicationsService.scheduleHearing).toHaveBeenCalledTimes(1)
         expect(reportedAdjudicationsService.scheduleHearing).toHaveBeenCalledWith(
           '1524494',
-          27008,
           'location-1',
           '2045-11-03T11:00',
           OicHearingType.GOV_ADULT as string,
@@ -107,7 +104,6 @@ describe('POST new schedule hearing', () => {
       .post(adjudicationUrls.scheduleHearing.urls.start('1524494'))
       .send({
         hearingDate: { date: '03/11/2045', time: { hour: '11', minute: '00' } },
-        locationId: 'location-1',
         locationUuid: 'location-1',
         hearingType: 'IND_ADJ',
       })
@@ -117,7 +113,6 @@ describe('POST new schedule hearing', () => {
         expect(reportedAdjudicationsService.scheduleHearing).toHaveBeenCalledTimes(1)
         expect(reportedAdjudicationsService.scheduleHearing).toHaveBeenCalledWith(
           '1524494',
-          27008,
           'location-1',
           '2045-11-03T11:00',
           OicHearingType.INAD_ADULT as string,
@@ -132,7 +127,6 @@ describe('POST new schedule hearing', () => {
       .post(adjudicationUrls.scheduleHearing.urls.start('1524494'))
       .send({
         hearingDate: { date: '03/11/2045', time: { hour: '11', minute: '00' } },
-        locationId: 27008,
         locationUuid: 'location-1',
         hearingType: 'GOV',
       })

@@ -27,7 +27,6 @@ context('Adjourn the hearing', () => {
               hearing: testData.singleHearing({
                 dateTimeOfHearing: '2023-01-23T17:00:00',
                 id: 1,
-                locationId: 775,
                 outcome: testData.hearingOutcome({
                   code: HearingOutcomeCode.ADJOURN,
                   optionalItems: { details: 'adjourned details', reason: 'LEGAL_ADVICE', plea: 'NOT_ASKED' },
@@ -49,7 +48,6 @@ context('Adjourn the hearing', () => {
             testData.singleHearing({
               dateTimeOfHearing: '2023-01-23T17:00:00',
               id: 1,
-              locationId: 775,
               outcome: testData.hearingOutcome({
                 code: HearingOutcomeCode.ADJOURN,
                 optionalItems: { details: 'updated details', plea: 'NOT_GUILTY', reason: 'EVIDENCE' },

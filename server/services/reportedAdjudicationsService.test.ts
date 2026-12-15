@@ -46,6 +46,8 @@ const getPrisonerAdjudicationHistoryAllBookings = jest.fn()
 const getDamageObligation = jest.fn()
 const getBalances = jest.fn()
 const getDataForDis5 = jest.fn()
+const createHearing = jest.fn()
+const amendHearing = jest.fn()
 
 jest.mock('../data/hmppsAuthClient')
 jest.mock('../data/hmppsManageUsersClient')
@@ -73,6 +75,8 @@ jest.mock('../data/manageAdjudicationsUserTokensClient', () => {
   return jest.fn().mockImplementation(() => {
     return {
       getAllCompletedAdjudications,
+      createHearing,
+      amendHearing,
     }
   })
 })
@@ -388,7 +392,6 @@ describe('reportedAdjudicationsService', () => {
           prisonerNumber: 'A5041DY',
           dateTimeOfIncident: '2021-11-30T14:10:00',
           incidentStatement: { statement: 'Something happened' },
-          locationId: 27187,
           locationUuid: 'location-1',
         }),
         testData.reportedAdjudication({
@@ -396,7 +399,6 @@ describe('reportedAdjudicationsService', () => {
           prisonerNumber: 'G6415GD',
           dateTimeOfIncident: '2021-11-30T14:00:00',
           incidentStatement: { statement: 'Something happened' },
-          locationId: 27187,
           locationUuid: 'location-1',
         }),
       ]
@@ -437,7 +439,6 @@ describe('reportedAdjudicationsService', () => {
           prisonerNumber: 'A5041DY',
           dateTimeOfIncident: '2021-11-30T14:10:00',
           incidentStatement: { statement: 'Something happened' },
-          locationId: 27187,
           locationUuid: 'location-1',
           otherData: {
             displayName: 'Willis, Michael',
@@ -458,7 +459,6 @@ describe('reportedAdjudicationsService', () => {
           prisonerNumber: 'G6415GD',
           dateTimeOfIncident: '2021-11-30T14:00:00',
           incidentStatement: { statement: 'Something happened' },
-          locationId: 27187,
           locationUuid: 'location-1',
           otherData: {
             displayName: 'Smith, Peter',
@@ -513,7 +513,6 @@ describe('reportedAdjudicationsService', () => {
         prisonerNumber: 'G6123VU',
         dateTimeOfIncident: '2021-11-16T07:21:00',
         dateTimeOfDiscovery: '2021-11-17T08:22:00',
-        locationId: 25538,
         locationUuid: 'location-1',
         incidentStatement: {
           statement: 'Statement for a test',
@@ -575,7 +574,6 @@ describe('reportedAdjudicationsService', () => {
         prisonerNumber: 'G6123VU',
         dateTimeOfIncident: '2021-11-16T07:21:00',
         dateTimeOfDiscovery: '2021-11-17T08:22:00',
-        locationId: 25538,
         locationUuid: 'location-1',
         incidentStatement: {
           statement: 'Statement for a test',
@@ -987,7 +985,6 @@ describe('reportedAdjudicationsService', () => {
             convertedAdjudicator: null as void,
             dateTimeOfHearing: '2023-06-23T18:00:00',
             id: 101,
-            locationId: 775,
             locationUuid: 'location-1',
             locationName: 'Moorland (HMP & YOI)',
             oicHearingType: OicHearingType.INAD_ADULT,
@@ -1027,7 +1024,6 @@ describe('reportedAdjudicationsService', () => {
             dateTimeOfHearing: '2023-06-23T18:00:00',
             outcome: hearingOutcome,
             oicHearingType: OicHearingType.INAD_ADULT,
-            locationId: 25538,
             locationUuid: 'location-1',
           }),
 
@@ -1048,7 +1044,6 @@ describe('reportedAdjudicationsService', () => {
             convertedAdjudicator: null as void,
             dateTimeOfHearing: '2023-06-23T18:00:00',
             id: 101,
-            locationId: 25538,
             locationUuid: 'location-1',
             locationName: 'Houseblock 1, Moorland (HMP & YOI)',
             oicHearingType: OicHearingType.INAD_ADULT,
@@ -1550,6 +1545,30 @@ describe('reportedAdjudicationsService', () => {
       const result = await service.getDis5Data('MDI-000060', 'G6123VU', 123, user)
 
       expect(result).toEqual({ ...dis5Data, damageObligations: [], balances })
+    })
+  })
+
+  describe('scheduleHearing', () => {
+    it('sends only the DPS location ID', async () => {
+      await service.scheduleHearing('123', 'location-1', '2045-11-03T11:00', 'GOV_ADULT', user)
+
+      expect(createHearing).toHaveBeenCalledWith('123', {
+        locationUuid: 'location-1',
+        dateTimeOfHearing: '2045-11-03T11:00',
+        oicHearingType: 'GOV_ADULT',
+      })
+    })
+  })
+
+  describe('rescheduleHearing', () => {
+    it('sends only the DPS location ID', async () => {
+      await service.rescheduleHearing('123', 'location-1', '2045-11-03T11:00', 'GOV_ADULT', user)
+
+      expect(amendHearing).toHaveBeenCalledWith('123', {
+        locationUuid: 'location-1',
+        dateTimeOfHearing: '2045-11-03T11:00',
+        oicHearingType: 'GOV_ADULT',
+      })
     })
   })
 })

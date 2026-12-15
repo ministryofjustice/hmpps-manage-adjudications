@@ -25,7 +25,6 @@ beforeEach(() => {
     draftAdjudication: testData.draftAdjudication({
       id: 436,
       prisonerNumber: 'G6415GD',
-      locationId: 197682,
       dateTimeOfIncident: '2021-12-09T10:30:00',
       incidentStatement: {
         statement: 'This is the statement about the event',

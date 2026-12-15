@@ -932,14 +932,12 @@ export default class ReportedAdjudicationsService {
 
   async scheduleHearing(
     chargeNumber: string,
-    locationId: number, // TODO: MAP-2114: remove at a later date
     locationUuid: string,
     dateTimeOfHearing: string,
     oicHearingType: string,
     user: User,
   ) {
     const dataToSend = {
-      locationId,
       locationUuid,
       dateTimeOfHearing,
       oicHearingType,
@@ -949,14 +947,12 @@ export default class ReportedAdjudicationsService {
 
   async rescheduleHearing(
     chargeNumber: string,
-    locationId: number, // TODO: MAP-2114: remove at a later date
     locationUuid: string,
     dateTimeOfHearing: string,
     oicHearingType: string,
     user: User,
   ) {
     const dataToSend = {
-      locationId,
       locationUuid,
       dateTimeOfHearing,
       oicHearingType,

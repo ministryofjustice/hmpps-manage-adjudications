@@ -11,7 +11,6 @@ const createDraftFromReportedAdjudicationResponse = (chargeNumber: string, id: n
     draftAdjudication: testData.draftAdjudication({
       id,
       chargeNumber,
-      locationId: 25538,
       prisonerNumber: 'G6415GD',
       dateTimeOfIncident: '2021-12-01T09:40:00',
       incidentStatement: {
@@ -44,7 +43,6 @@ const reportedAdjudicationResponse = (chargeNumber: string, status: ReportedAdju
     reportedAdjudication: testData.reportedAdjudication({
       chargeNumber,
       prisonerNumber: 'G6415GD',
-      locationId: 25538,
       dateTimeOfIncident: '2021-12-09T10:30:00',
       dateTimeOfDiscovery: '2021-12-10T09:40:00',
       status,
