@@ -110,11 +110,13 @@ const singleHearingNoOutcome = testData.singleHearing({
   dateTimeOfHearing: hearingDateTimeOne,
   id: 987,
   locationId: 2,
+  locationUuid: 'location-2',
 })
 const hearingWithAdjournedOutcome = testData.singleHearing({
   dateTimeOfHearing: hearingDateTimeTwo,
   id: 988,
   locationId: 2,
+  locationUuid: 'location-2',
   oicHearingType: OicHearingType.INAD_ADULT,
   agencyId: 'MDI',
   outcome: {
@@ -144,6 +146,7 @@ const hearingWithReferToPoliceOutcome = testData.singleHearing({
   dateTimeOfHearing: hearingDateTimeTwo,
   id: 988,
   locationId: 2,
+  locationUuid: 'location-2',
   agencyId: 'MDI',
   oicHearingType: OicHearingType.INAD_ADULT,
   outcome: testData.hearingOutcome({ optionalItems: { details: 'This is my reason for referring.' } }),
@@ -158,6 +161,7 @@ const chargeProvedOutcome = [
   {
     hearing: testData.singleHearing({
       locationId: 2,
+      locationUuid: 'location-2',
       dateTimeOfHearing: '2023-03-10T22:00:00',
       oicHearingType: OicHearingType.INAD_ADULT,
       outcome: testData.hearingOutcome({
@@ -261,17 +265,11 @@ context('Consolidated report', () => {
       response: testData.userFromUsername('JRED_GEN', 'Jennifer Red'),
     })
     cy.task('stubGetLocation', {})
-    cy.task('stubGetLocation', {
-      locationId: 'Adj-1',
-      response: { id: 'Adj-1', prisonId: 'MDI', key: 'MDI-adj-1', localName: 'Houseblock 1' },
-    })
 
     cy.task('stubGetLocation', {
-      locationId: 'Adj-2',
-      response: { id: 'Adj-2', prisonId: 'MDI', key: 'MDI-adj-2', localName: 'Adj 1' },
+      locationId: 'location-2',
+      response: { id: 'location-2', prisonId: 'MDI', key: 'MDI-adj-2', localName: 'Adj 1' },
     })
-    cy.task('stubGetDpsLocationId', { nomisLocationId: 1, response: { dpsLocationId: 'Adj-1' } })
-    cy.task('stubGetDpsLocationId', { nomisLocationId: 2, response: { dpsLocationId: 'Adj-2' } })
 
     cy.task('stubGetReportedAdjudication', {
       id: 1,

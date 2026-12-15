@@ -15,25 +15,6 @@ const stubPing = (status = 200): SuperAgentRequest =>
     },
   })
 
-const stubGetDpsLocationId = ({
-  nomisLocationId = 25538,
-  response = { dpsLocationId: 'location-1' },
-}: {
-  nomisLocationId: number
-  response: NomisSyncMapLocation
-}): SuperAgentRequest =>
-  stubFor({
-    request: {
-      method: 'GET',
-      url: `/nomisSyncPrisonerMappingApi/api/locations/nomis/${nomisLocationId}`,
-    },
-    response: {
-      status: 200,
-      headers: { 'Content-Type': 'application/json;charset=UTF-8' },
-      jsonBody: response,
-    },
-  })
-
 const stubGetNomisLocationId = ({
   dpsLocationId = 'location-1',
   response = { nomisLocationId: 25538 },
@@ -55,6 +36,5 @@ const stubGetNomisLocationId = ({
 
 export default {
   stubPing,
-  stubGetDpsLocationId,
   stubGetNomisLocationId,
 }

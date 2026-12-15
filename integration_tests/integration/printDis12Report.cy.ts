@@ -29,6 +29,7 @@ context('Print notice of being placed on report (DIS 1 and 2)', () => {
             dateTimeOfIncident: '2020-12-06T10:00:00',
             handoverDeadline: '2020-12-08T10:00:00',
             locationId: 25538,
+            locationUuid: 'location-1',
           }),
         },
       },
@@ -72,8 +73,6 @@ context('Print notice of being placed on report (DIS 1 and 2)', () => {
       response: testData.residentialLocationsFromLocationsApi(),
     })
 
-    cy.task('stubGetDpsLocationId', {})
-
     cy.task('stubCreateDraftFromCompleteAdjudication', {
       chargeNumber: '1524242',
       response: {
@@ -81,6 +80,7 @@ context('Print notice of being placed on report (DIS 1 and 2)', () => {
           id: 177,
           prisonerNumber: 'G6415GD',
           locationId: 25538,
+          locationUuid: 'location-1',
           dateTimeOfIncident: '2020-12-06T10:00:00',
           incidentStatement: {
             statement: 'TESTING',

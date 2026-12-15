@@ -240,20 +240,11 @@ export default class IncidentDetailsPage {
       }
     }
 
-    let locationId = ''
-
-    if (readApiIncidentDetails?.locationId) {
-      locationId = await this.locationService.getCorrespondingDpsLocationId(
-        readApiIncidentDetails.locationId as unknown as number,
-        currentUser,
-      )
-    }
-
     return {
       displayData: await this.getDisplayData(requestValues.prisonerNumber, originalReporterUsername, currentUser),
       exitButtonData,
       formData: {
-        incidentDetails: { ...readApiIncidentDetails, locationId },
+        incidentDetails: { ...readApiIncidentDetails, locationId: readApiIncidentDetails?.locationUuid || '' },
         originalReporterUsername,
       },
     }

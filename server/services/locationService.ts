@@ -27,12 +27,6 @@ export default class LocationService {
     return location.nomisLocationId
   }
 
-  async getCorrespondingDpsLocationId(nomisLocationId: number, user: User): Promise<string> {
-    const token = await this.hmppsAuthClient.getSystemClientToken(user.username)
-    const location = await new NomisSyncPrisonerMappingApiClient(token).getDpsLocationId(nomisLocationId)
-    return location.dpsLocationId
-  }
-
   async getIncidentLocation(dpsLocationId: string, user: User): Promise<LocationsApiLocation> {
     const token = await this.hmppsAuthClient.getSystemClientToken(user.username)
     return new LocationsInsidePrisonApiClient(token).getLocation(dpsLocationId)

@@ -176,12 +176,10 @@ export default class ReportedAdjudicationsService {
 
     const prisoner = await new PrisonApiClient(token).getPrisonerDetails(reportedAdjudication.prisonerNumber)
 
-    const dpsLocationId = await this.locationService.getCorrespondingDpsLocationId(
-      reportedAdjudication.incidentDetails.locationId,
+    const location = await this.locationService.getIncidentLocation(
+      reportedAdjudication.incidentDetails.locationUuid,
       user,
     )
-
-    const location = await this.locationService.getIncidentLocation(dpsLocationId, user)
 
     const agencyDescription = await this.locationService.getAgency(location.prisonId, user)
 
@@ -277,12 +275,10 @@ export default class ReportedAdjudicationsService {
     const prisonerPreferredNonEnglishLanguage = getNonEnglishLanguage(prisoner.language)
     const prisonerOtherLanguages = secondaryLanguages?.map(l => l.description)
 
-    const dpsLocationId = await this.locationService.getCorrespondingDpsLocationId(
-      adjudicationData.reportedAdjudication.incidentDetails.locationId,
+    const location = await this.locationService.getIncidentLocation(
+      adjudicationData.reportedAdjudication.incidentDetails.locationUuid,
       user,
     )
-
-    const location = await this.locationService.getIncidentLocation(dpsLocationId, user)
 
     const agencyDescription = await this.locationService.getAgency(location.prisonId, user)
 
@@ -763,13 +759,8 @@ export default class ReportedAdjudicationsService {
     const dateDiscovery = getDate(dateTimeDiscovery, 'D MMMM YYYY')
     const timeDiscovery = getTime(dateTimeDiscovery)
 
-    const dpsLocationId = await this.locationService.getCorrespondingDpsLocationId(
-      adjudication.incidentDetails.locationId,
-      user,
-    )
-
     const [location, agencyName] = await Promise.all([
-      this.locationService.getIncidentLocation(dpsLocationId, user),
+      this.locationService.getIncidentLocation(adjudication.incidentDetails.locationUuid, user),
       this.locationService.getAgency(adjudication.originatingAgencyId, user),
     ])
 
@@ -867,18 +858,11 @@ export default class ReportedAdjudicationsService {
   }
 
   getHearingLocationMap = async (hearings: { hearing: HearingDetails }[], user: User): Promise<Map<string, string>> => {
-    const hearingLocationIds = hearings.map(hearing => hearing.hearing.locationId)
-
-    const dpsHearingLocationIds =
-      (await Promise.all(
-        [...hearingLocationIds].map(id => {
-          return this.locationService.getCorrespondingDpsLocationId(id, user)
-        }),
-      )) || []
+    const locationUuids = hearings.map(hearing => hearing.hearing.locationUuid)
 
     const locationNamesAndIds =
       (await Promise.all(
-        [...dpsHearingLocationIds].map(locationId => this.locationService.getIncidentLocation(locationId, user)),
+        locationUuids.map(locationUuid => this.locationService.getIncidentLocation(locationUuid, user)),
       )) || []
 
     return new Map(locationNamesAndIds.map(loc => [loc.id, loc.localName]))
@@ -918,26 +902,10 @@ export default class ReportedAdjudicationsService {
       this.getAdjudicatorNameMap(hearings, user),
     ])
 
-    // if history.hearing exists, replace its nomis location id with corresponding dps location id
-    // so we can get the location name from locationsApi rather than prisonApi
-    const historyWithDpsLocationIdsForHearings =
-      (await Promise.all(
-        history.map(async hist => {
-          if (hist.hearing) {
-            const locationId = await this.locationService.getCorrespondingDpsLocationId(hist.hearing?.locationId, user)
-            return {
-              ...hist,
-              hearing: { ...hist.hearing, locationId },
-            }
-          }
-          return hist
-        }),
-      )) || []
-
-    return historyWithDpsLocationIdsForHearings.map(historyItem => {
+    return history.map(historyItem => {
       if (historyItem.hearing) {
         // Reconstruct the data but add the hearing location name
-        const hearingLocationName = locationNamesByIdMap.get(historyItem.hearing.locationId as string) || ''
+        const hearingLocationName = locationNamesByIdMap.get(historyItem.hearing.locationUuid) || ''
         const convertedGovAdjudicator = governorMap.get(historyItem.hearing.outcome?.adjudicator) || ''
         return {
           hearing: {

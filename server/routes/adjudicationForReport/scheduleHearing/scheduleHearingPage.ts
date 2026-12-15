@@ -149,11 +149,10 @@ export default class scheduleHearingRoutes {
     const adjudication = await this.reportedAdjudicationsService.getReportedAdjudicationDetails(chargeNumber, user)
     const { reportedAdjudication } = adjudication
     const [hearingToRender] = reportedAdjudication.hearings.filter(hearing => hearing.id === hearingId)
-    const locationId = await this.locationService.getCorrespondingDpsLocationId(hearingToRender.locationId, user)
     return {
       hearingDate: convertDateTimeStringToSubmittedDateTime(hearingToRender.dateTimeOfHearing),
-      locationId, // TODO: MAP-2114: remove at a later date
-      locationUuid: locationId,
+      locationId: hearingToRender.locationUuid, // TODO: MAP-2114: remove at a later date
+      locationUuid: hearingToRender.locationUuid,
       id: hearingToRender.id,
       hearingType: getRadioHearingType(hearingToRender.oicHearingType),
     }

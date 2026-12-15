@@ -27,6 +27,7 @@ context('Incident details (edit after completion of report)', () => {
           prisonerNumber: 'G6415GD',
           dateTimeOfIncident: '2021-11-03T13:10:00',
           locationId: 25538,
+          locationUuid: 'location-1',
         }),
       },
     })
@@ -38,6 +39,7 @@ context('Incident details (edit after completion of report)', () => {
           prisonerNumber: 'G6415GD',
           dateTimeOfIncident: '2021-11-03T11:09:42',
           locationId: 25538,
+          locationUuid: 'location-1',
         }),
       },
     })
@@ -46,16 +48,7 @@ context('Incident details (edit after completion of report)', () => {
       response: testData.residentialLocationsFromLocationsApi(),
     })
 
-    cy.task('stubGetDpsLocationId', {})
-
     cy.task('stubGetNomisLocationId', {})
-
-    cy.task('stubGetDpsLocationId', {
-      nomisLocationId: 27029,
-      response: {
-        dpsLocationId: 'location-1',
-      },
-    })
 
     cy.task('stubGetNomisLocationId', {
       dpsLocationId: 'location-2',
@@ -201,6 +194,7 @@ context('Incident details (edit after completion of report)', () => {
             dateTimeOfIncident: '2021-11-03T13:10:00',
             dateTimeOfDiscovery: '2021-11-03T11:09:42',
             locationId: 25538,
+            locationUuid: 'location-1',
             incidentRole: {
               associatedPrisonersNumber: 'T3356FU',
               roleCode: '25b',
@@ -285,6 +279,7 @@ context('Incident details (edit after completion of report)', () => {
             dateTimeOfIncident: '2021-11-03T13:10:00',
             dateTimeOfDiscovery: '2021-11-04T13:10:00',
             locationId: 27029,
+            locationUuid: 'location-1',
             incidentRole: {
               associatedPrisonersNumber: 'T3356FU',
               roleCode: '25b',

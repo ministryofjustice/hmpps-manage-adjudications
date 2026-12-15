@@ -181,11 +181,7 @@ export default class PlaceOnReportService {
     const dateDiscovery = getDate(dateTimeDiscovery, 'D MMMM YYYY')
     const timeDiscovery = getTime(dateTimeDiscovery)
 
-    const dpsLocationId = await this.locationService.getCorrespondingDpsLocationId(
-      draftAdjudication.incidentDetails.locationId,
-      user,
-    )
-    const [locationObj] = locations.filter(loc => loc.locationId === dpsLocationId)
+    const [locationObj] = locations.filter(loc => loc.locationUuid === draftAdjudication.incidentDetails.locationUuid)
 
     let changeReportingOfficerLink
     let changeReportingOfficerDataQa

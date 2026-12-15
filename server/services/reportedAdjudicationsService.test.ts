@@ -389,7 +389,7 @@ describe('reportedAdjudicationsService', () => {
           dateTimeOfIncident: '2021-11-30T14:10:00',
           incidentStatement: { statement: 'Something happened' },
           locationId: 27187,
-          locationUuid: '0194ac90-2def-7c63-9f46-b3ccc911fdff',
+          locationUuid: 'location-1',
         }),
         testData.reportedAdjudication({
           chargeNumber: '1524425',
@@ -397,7 +397,7 @@ describe('reportedAdjudicationsService', () => {
           dateTimeOfIncident: '2021-11-30T14:00:00',
           incidentStatement: { statement: 'Something happened' },
           locationId: 27187,
-          locationUuid: '0194ac90-2def-7c63-9f46-b3ccc911fdff',
+          locationUuid: 'location-1',
         }),
       ]
       const batchPrisonerDetails = [
@@ -438,7 +438,7 @@ describe('reportedAdjudicationsService', () => {
           dateTimeOfIncident: '2021-11-30T14:10:00',
           incidentStatement: { statement: 'Something happened' },
           locationId: 27187,
-          locationUuid: '0194ac90-2def-7c63-9f46-b3ccc911fdff',
+          locationUuid: 'location-1',
           otherData: {
             displayName: 'Willis, Michael',
             friendlyName: 'Michael Willis',
@@ -459,7 +459,7 @@ describe('reportedAdjudicationsService', () => {
           dateTimeOfIncident: '2021-11-30T14:00:00',
           incidentStatement: { statement: 'Something happened' },
           locationId: 27187,
-          locationUuid: '0194ac90-2def-7c63-9f46-b3ccc911fdff',
+          locationUuid: 'location-1',
           otherData: {
             displayName: 'Smith, Peter',
             friendlyName: 'Peter Smith',
@@ -514,7 +514,7 @@ describe('reportedAdjudicationsService', () => {
         dateTimeOfIncident: '2021-11-16T07:21:00',
         dateTimeOfDiscovery: '2021-11-17T08:22:00',
         locationId: 25538,
-        locationUuid: '0194ac90-2def-7c63-9f46-b3ccc911fdff',
+        locationUuid: 'location-1',
         incidentStatement: {
           statement: 'Statement for a test',
         },
@@ -576,7 +576,7 @@ describe('reportedAdjudicationsService', () => {
         dateTimeOfIncident: '2021-11-16T07:21:00',
         dateTimeOfDiscovery: '2021-11-17T08:22:00',
         locationId: 25538,
-        locationUuid: '0194ac90-2def-7c63-9f46-b3ccc911fdff',
+        locationUuid: 'location-1',
         incidentStatement: {
           statement: 'Statement for a test',
         },
@@ -951,7 +951,6 @@ describe('reportedAdjudicationsService', () => {
       expect(result).toEqual([])
     })
     it('returns the correct data when everything is available except location name', async () => {
-      locationService.getCorrespondingDpsLocationId.mockResolvedValue('location-id')
       locationService.getIncidentLocation.mockResolvedValue({
         localName: '',
       } as LocationsApiLocation)
@@ -988,8 +987,8 @@ describe('reportedAdjudicationsService', () => {
             convertedAdjudicator: null as void,
             dateTimeOfHearing: '2023-06-23T18:00:00',
             id: 101,
-            locationId: 'location-id',
-            locationUuid: '0194ac90-2def-7c63-9f46-b3ccc911fdff',
+            locationId: 775,
+            locationUuid: 'location-1',
             locationName: 'Moorland (HMP & YOI)',
             oicHearingType: OicHearingType.INAD_ADULT,
             outcome: {
@@ -1012,7 +1011,7 @@ describe('reportedAdjudicationsService', () => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       locationService.getIncidentLocation.mockResolvedValue(testData.residentialLocations()[0] as any)
       locationService.getIncidentLocation.mockResolvedValue({
-        id: 'location-id',
+        id: 'location-1',
         localName: 'Houseblock 1',
       } as LocationsApiLocation)
       const hearingOutcome = testData.hearingOutcome({
@@ -1029,7 +1028,7 @@ describe('reportedAdjudicationsService', () => {
             outcome: hearingOutcome,
             oicHearingType: OicHearingType.INAD_ADULT,
             locationId: 25538,
-            locationUuid: '0194ac90-2def-7c63-9f46-b3ccc911fdff',
+            locationUuid: 'location-1',
           }),
 
           outcome: {
@@ -1041,8 +1040,6 @@ describe('reportedAdjudicationsService', () => {
           },
         },
       ]
-      locationService.getCorrespondingDpsLocationId.mockResolvedValue('location-id')
-
       const result = await service.getOutcomesHistory(history, user)
       const expectedResult = [
         {
@@ -1051,8 +1048,8 @@ describe('reportedAdjudicationsService', () => {
             convertedAdjudicator: null as void,
             dateTimeOfHearing: '2023-06-23T18:00:00',
             id: 101,
-            locationId: 'location-id',
-            locationUuid: '0194ac90-2def-7c63-9f46-b3ccc911fdff',
+            locationId: 25538,
+            locationUuid: 'location-1',
             locationName: 'Houseblock 1, Moorland (HMP & YOI)',
             oicHearingType: OicHearingType.INAD_ADULT,
             outcome: {

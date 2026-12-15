@@ -35,13 +35,6 @@ context('Transfers flow', () => {
     })
     cy.task('stubGetLocation', {})
 
-    cy.task('stubGetDpsLocationId', {
-      nomisLocationId: 1,
-      response: {
-        dpsLocationId: 'location-1',
-      },
-    })
-
     cy.task('stubGetOffenceRule', {
       offenceCode: 20002,
       response: {
@@ -88,6 +81,7 @@ context('Transfers flow', () => {
                 dateTimeOfHearing: '2030-11-17T11:30:00',
                 id: 987,
                 locationId: 1,
+                locationUuid: 'location-1',
                 agencyId: 'MDI',
               }),
             },
@@ -104,6 +98,7 @@ context('Transfers flow', () => {
                 dateTimeOfHearing: '2030-11-17T11:30:00',
                 id: 988,
                 locationId: 1,
+                locationUuid: 'location-1',
                 oicHearingType: OicHearingType.INAD_ADULT,
                 outcome: testData.hearingOutcome({ optionalItems: { details: 'This is my reason for referring.' } }),
               }),
@@ -336,6 +331,7 @@ context('Transfers flow', () => {
                 dateTimeOfHearing: '2030-11-17T11:30:00',
                 id: 987,
                 locationId: 1,
+                locationUuid: 'location-1',
               }),
             },
           ],
@@ -351,6 +347,7 @@ context('Transfers flow', () => {
                 dateTimeOfHearing: '2030-11-17T11:30:00',
                 id: 988,
                 locationId: 1,
+                locationUuid: 'location-1',
                 oicHearingType: OicHearingType.INAD_ADULT,
                 outcome: testData.hearingOutcome({ optionalItems: { details: 'This is my reason for referring.' } }),
               }),
@@ -604,6 +601,7 @@ context('Transfer banner', () => {
               dateTimeOfHearing: '2030-11-17T11:30:00',
               id: 987,
               locationId: 1,
+              locationUuid: 'location-1',
               agencyId: 'MDI',
             }),
           },

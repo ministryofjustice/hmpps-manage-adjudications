@@ -9,12 +9,6 @@ export default class NomisSyncPrisonerMappingApiClient {
     this.restClient = new RestClient('Nomis sync prisoner mapping API', config.apis.nomisSyncPrisonerMapping, token)
   }
 
-  async getDpsLocationId(nomisLocationId: number): Promise<NomisSyncMapLocation> {
-    return this.restClient.get({
-      path: `/api/locations/nomis/${nomisLocationId}`,
-    })
-  }
-
   async getNomisLocationId(dpsLocationId: string): Promise<NomisSyncMapLocation> {
     return this.restClient.get({
       path: `/api/locations/dps/${dpsLocationId}`,
