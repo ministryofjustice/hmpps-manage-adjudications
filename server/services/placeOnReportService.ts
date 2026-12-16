@@ -8,6 +8,7 @@ import {
   getDate,
   getTime,
   properCase,
+  RESTRICTED,
 } from '../utils/utils'
 
 import HmppsAuthClient from '../data/hmppsAuthClient'
@@ -40,7 +41,7 @@ import HmppsManageUsersClient, { User } from '../data/hmppsManageUsersClient'
 import ManageAdjudicationsUserTokensClient from '../data/manageAdjudicationsUserTokensClient'
 import config from '../config'
 import LocationService from './locationService'
-import HighProfilePrisonerService, { RESTRICTED } from './highProfilePrisonerService'
+import HighProfilePrisonerService from './highProfilePrisonerService'
 
 export interface PrisonerResultSummary extends PrisonerResult {
   friendlyName: string

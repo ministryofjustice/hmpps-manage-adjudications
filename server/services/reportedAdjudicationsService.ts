@@ -37,6 +37,7 @@ import {
   getFormattedOfficerName,
   getTime,
   hasAnyRole,
+  RESTRICTED,
 } from '../utils/utils'
 import { Location, LocationId } from '../data/PrisonLocationResult'
 import {
@@ -49,6 +50,7 @@ import {
 import LocationService from './locationService'
 import { ReviewStatus } from '../routes/adjudicationForReport/prisonerReport/prisonerReportReviewValidation'
 import { PrisonerResultSummary } from './placeOnReportService'
+import PrisonerResult from '../data/prisonerResult'
 import PrisonerSimpleResult from '../data/prisonerSimpleResult'
 import { alertFlagLabels, AlertFlags } from '../utils/alertHelper'
 import AlertApiClient, { Alert } from '../data/alertApiClient'
@@ -69,7 +71,7 @@ import { PunishmentType } from '../data/PunishmentResult'
 import { EstablishmentInformation } from '../@types/template'
 import { AdjudicationHistoryBookingType } from '../data/AdjudicationHistoryData'
 import UserService from './userService'
-import HighProfilePrisonerService, { isPrisonOutsideCaseloads, RESTRICTED } from './highProfilePrisonerService'
+import HighProfilePrisonerService, { isPrisonOutsideCaseloads } from './highProfilePrisonerService'
 import logger from '../../logger'
 
 function getNonEnglishLanguage(primaryLanguage: string): string {
@@ -179,6 +181,7 @@ export default class ReportedAdjudicationsService {
     ).getReportedAdjudication(chargeNumber)
 
     const prisoner = await new PrisonApiClient(token).getPrisonerDetails(reportedAdjudication.prisonerNumber)
+    const currentLocation = await this.getCurrentLocationForForms(prisoner, user)
 
     const dpsLocationId = await this.locationService.getCorrespondingDpsLocationId(
       reportedAdjudication.incidentDetails.locationId,
@@ -231,12 +234,10 @@ export default class ReportedAdjudicationsService {
       statement: reportedAdjudication.incidentStatement.statement,
       incidentLocationName: location.localName,
       incidentAgencyName: agencyDescription.description,
-      prisonerLivingUnitName: prisoner.assignedLivingUnit.description,
-      prisonerAgencyName: prisoner.assignedLivingUnit.agencyName,
+      ...currentLocation,
       incidentDate: reportedAdjudication.incidentDetails.dateTimeOfIncident,
       createdDateTime: reportedAdjudication.createdDateTime,
       isYouthOffender: reportedAdjudication.isYouthOffender,
-      prisonName: prisoner.agencyId,
       adjudicatorType: lastHearing.oicHearingType.includes('INAD') ? 'INAD' : 'GOV',
       cautionGiven: cautionGiven.length > 0,
       ccPunishmentAwarded: ccPunishmentAwarded.length > 0,
@@ -248,6 +249,25 @@ export default class ReportedAdjudicationsService {
       suspendedPunishments,
       suspendedPunishmentsPresent: suspendedPunishments.length > 0,
       rehabActivitiesPresent: rehabActivities.length > 0,
+    }
+  }
+
+  /** The prisoner's current prison and cell for the printed forms */
+  private async getCurrentLocationForForms(
+    prisoner: PrisonerResult,
+    user: User,
+  ): Promise<Pick<ConfirmedOnReportData, 'prisonerAgencyName' | 'prisonerLivingUnitName' | 'prisonName'>> {
+    const restricted = await this.highProfilePrisonerService.isRestricted(
+      { prisonerNumber: prisoner.offenderNo, prisonId: prisoner.agencyId },
+      user,
+    )
+    if (restricted) {
+      return { prisonerAgencyName: RESTRICTED, prisonerLivingUnitName: RESTRICTED, prisonName: RESTRICTED }
+    }
+    return {
+      prisonerAgencyName: prisoner.assignedLivingUnit.agencyName,
+      prisonerLivingUnitName: prisoner.assignedLivingUnit.description,
+      prisonName: prisoner.agencyId,
     }
   }
 
@@ -273,9 +293,10 @@ export default class ReportedAdjudicationsService {
     const prisoner = await new PrisonApiClient(token).getPrisonerDetails(
       adjudicationData.reportedAdjudication.prisonerNumber,
     )
-    const [secondaryLanguages, prisonerNeurodiversities] = await Promise.all([
+    const [secondaryLanguages, prisonerNeurodiversities, currentLocation] = await Promise.all([
       new PrisonApiClient(token).getSecondaryLanguages(prisoner.bookingId),
       this.curiousApiService.getNeurodiversitiesForReport(adjudicationData.reportedAdjudication.prisonerNumber, token),
+      this.getCurrentLocationForForms(prisoner, user),
     ])
 
     const prisonerPreferredNonEnglishLanguage = getNonEnglishLanguage(prisoner.language)
@@ -307,12 +328,10 @@ export default class ReportedAdjudicationsService {
       incidentLocationName: location.localName,
       incidentAgencyName: agencyDescription.description,
       reportingOfficer: getFormattedOfficerName(reporter?.name),
-      prisonerLivingUnitName: prisoner.assignedLivingUnit.description,
-      prisonerAgencyName: prisoner.assignedLivingUnit.agencyName,
+      ...currentLocation,
       incidentDate: adjudicationData.reportedAdjudication.incidentDetails.dateTimeOfIncident,
       createdDateTime: adjudicationData.reportedAdjudication.createdDateTime,
       isYouthOffender: adjudicationData.reportedAdjudication.isYouthOffender,
-      prisonName: prisoner.agencyId,
       nonParoleDate: prisoner.sentenceDetail.nonParoleDate,
       bookingId: prisoner.bookingId,
     }
@@ -1576,6 +1595,22 @@ export default class ReportedAdjudicationsService {
     })
     // remove any nulls
     return agencyInformation.filter(agency => agency)
+  }
+
+  /** The prisons to offer in the adjudication history filter */
+  async getEstablishmentsForHistoryFilter(
+    prisoner: PrisonerResultSummary,
+    uniqueListOfAgenciesForPrisoner: EstablishmentInformation[],
+    user: User,
+  ): Promise<EstablishmentInformation[]> {
+    const restricted = await this.highProfilePrisonerService.isRestricted(
+      { prisonerNumber: prisoner.prisonerNumber, prisonId: prisoner.agencyId },
+      user,
+    )
+    if (!restricted) return uniqueListOfAgenciesForPrisoner
+    return uniqueListOfAgenciesForPrisoner.filter(({ agency }) =>
+      user.caseLoads?.some(caseLoad => caseLoad.caseLoadId === agency),
+    )
   }
 
   async getAdjudicationHistory(

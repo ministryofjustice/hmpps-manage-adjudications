@@ -24,5 +24,7 @@ export default class AdjudicationsHistoryPage extends Page {
 
   cardLinks = (): PageElement => cy.get('[data-qa="report-link"]')
 
+  establishmentFilters = (): PageElement => cy.get('#establishment-checkboxes input[name="agency"]').siblings('label')
+
   applyFilters = (): PageElement => cy.get('[data-qa="apply-filter-button"]')
 }

@@ -3,8 +3,6 @@ import config from '../config'
 import logger from '../../logger'
 import type { User } from '../data/hmppsManageUsersClient'
 
-export const RESTRICTED = 'Restricted'
-
 interface PrisonerWithPrison {
   prisonerNumber: string
   prisonId?: string

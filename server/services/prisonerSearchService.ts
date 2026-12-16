@@ -4,12 +4,12 @@ import PrisonerSearchClient from '../data/prisonerSearchClient'
 import PrisonApiClient from '../data/prisonApiClient'
 import PrisonerSearchResult from '../data/prisonerSearchResult'
 import HmppsAuthClient from '../data/hmppsAuthClient'
-import { convertToTitleCase } from '../utils/utils'
+import { convertToTitleCase, RESTRICTED } from '../utils/utils'
 import { PrisonerGender } from '../data/DraftAdjudicationResult'
 import adjudicationUrls from '../utils/urlGenerator'
 import { User } from '../data/hmppsManageUsersClient'
 import { Alert } from '../utils/alertHelper'
-import HighProfilePrisonerService, { RESTRICTED } from './highProfilePrisonerService'
+import HighProfilePrisonerService from './highProfilePrisonerService'
 
 export interface PrisonerSearchSummary extends PrisonerSearchResult {
   displayName: string

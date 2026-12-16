@@ -31,13 +31,18 @@ export default class AdjudicationHistoryRoutes {
     prisoner: PrisonerResultSummary,
     uniqueListOfAgenciesForPrisoner: Array<EstablishmentInformation>,
   ): Promise<void> => {
+    const establishments = await this.reportedAdjudicationsService.getEstablishmentsForHistoryFilter(
+      prisoner,
+      uniqueListOfAgenciesForPrisoner,
+      res.locals.user,
+    )
     res.render(`pages/adjudicationHistory.njk`, {
       prisonerNumber: req.params.prisonerNumber,
       prisoner,
       adjudications: results,
       filter,
       statuses: reportedAdjudicationStatuses(filter),
-      establishments: establishmentCheckboxes(filter, uniqueListOfAgenciesForPrisoner),
+      establishments: establishmentCheckboxes(filter, establishments),
       punishment: punishmentCheckboxes(filter),
       pagination: mojPaginationFromPageResponse(
         results,

@@ -1611,6 +1611,74 @@ describe('reportedAdjudicationsService', () => {
       })
     })
 
+    describe('DIS forms', () => {
+      const restricted = {
+        prisonerAgencyName: 'Restricted',
+        prisonerLivingUnitName: 'Restricted',
+        prisonName: 'Restricted',
+      }
+      const notRestricted = (prisonName: string) => ({
+        prisonerAgencyName: 'Moorland (HMPYOI)',
+        prisonerLivingUnitName: '1-2-015',
+        prisonName,
+      })
+
+      beforeEach(() => {
+        locationService.getIncidentLocation.mockResolvedValue({
+          prisonId: 'MDI',
+          localName: 'Adjudication room',
+        } as LocationsApiLocation)
+        getSecondaryLanguages.mockResolvedValue([])
+        getReportedAdjudication.mockResolvedValue({
+          reportedAdjudication: testData.reportedAdjudication({
+            chargeNumber: '123',
+            prisonerNumber: 'G6123VU',
+            hearings: [testData.singleHearing({ dateTimeOfHearing: '2023-06-23T18:00:00' })],
+            punishments: [],
+          }),
+        })
+      })
+
+      describe.each([
+        ['getConfirmationDetails', () => service.getConfirmationDetails('123', userWithCaseLoads)],
+        ['getDetailsForDIS7', () => service.getDetailsForDIS7('123', userWithCaseLoads)],
+      ])('%s', (_, getDetails) => {
+        it.each([
+          ['hides where a high-profile prisoner is now', prisonerAt('LEI'), restricted],
+          ['hides nothing in the user’s caseloads', prisonerAt('MDI'), notRestricted('MDI')],
+          ['hides nothing for any other prisoner', prisonerAt('LEI', 'A1234AA'), notRestricted('LEI')],
+        ])('%s', async (__, prisoner, expectedLocation) => {
+          getPrisonerDetails.mockResolvedValue(prisoner)
+
+          expect(await getDetails()).toEqual(
+            expect.objectContaining({
+              ...expectedLocation,
+              // Where the incident took place is part of the report
+              incidentAgencyName: 'Moorland (HMP & YOI)',
+              incidentLocationName: 'Adjudication room',
+            }),
+          )
+        })
+      })
+    })
+
+    describe('getEstablishmentsForHistoryFilter', () => {
+      const moorland = { agency: 'MDI', agencyDescription: 'Moorland (HMP & YOI)' }
+      const leeds = { agency: 'LEI', agencyDescription: 'Leeds (HMP)' }
+      const inTransfer = { agency: 'TRN', agencyDescription: 'Transfer' }
+      const everyPrison = [moorland, leeds, inTransfer]
+
+      it.each([
+        ['only the user’s own prisons for a high-profile prisoner held elsewhere', prisonerAt('LEI'), [moorland]],
+        ['every prison for a high-profile prisoner in the user’s caseloads', prisonerAt('MDI'), everyPrison],
+        ['every prison for any other prisoner', prisonerAt('LEI', 'A1234AA'), everyPrison],
+      ])('offers %s', async (_, prisoner, expected) => {
+        expect(await service.getEstablishmentsForHistoryFilter(prisoner, everyPrison, userWithCaseLoads)).toEqual(
+          expected,
+        )
+      })
+    })
+
     describe('getOutcomesHistory', () => {
       const history = [
         { hearing: testData.singleHearing({ dateTimeOfHearing: '2023-06-23T18:00:00', agencyId: 'MDI' }) },

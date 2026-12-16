@@ -1,4 +1,4 @@
-import { ConfirmedOnReportData } from './ConfirmedOnReportData'
+import { ConfirmedOnReportData, getPrisonerLocationDescription } from './ConfirmedOnReportData'
 import { convertToTitleCase, formatTimestampTo } from '../utils/utils'
 
 export class AdjudicationResultReportDataBlank {
@@ -59,9 +59,7 @@ export class AdjudicationResultReportDataBlank {
     this.prisonerDisplayName = convertToTitleCase(
       `${confirmedOnReportData.prisonerLastName}, ${confirmedOnReportData.prisonerFirstName}`,
     )
-    this.prisonerLocationDescription = `${confirmedOnReportData.prisonerAgencyName} - ${
-      confirmedOnReportData.prisonerLivingUnitName || 'Unknown'
-    }`
+    this.prisonerLocationDescription = getPrisonerLocationDescription(confirmedOnReportData)
     this.reportedDate = formatTimestampTo(confirmedOnReportData.createdDateTime, 'D MMMM YYYY')
     this.prisonerNumber = confirmedOnReportData.prisonerNumber
     this.isYOI = confirmedOnReportData.isYouthOffender
