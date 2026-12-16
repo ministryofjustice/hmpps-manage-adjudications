@@ -3,28 +3,25 @@ import { FormError } from '../../../../@types/template'
 import { exampleFutureDate, parseDatePickerDate } from '../../punishmentBatch/duration/durationValidation'
 
 type PunishmentForm = {
-  endDate: string
+  endDate?: string
+  firstCompletionDate?: string
 }
 
-const errors: { [key: string]: FormError } = {
-  MISSING_DATE: {
-    href: '#endDate',
-    text: `Enter when the punishment must be completed by, for example, ${exampleFutureDate('', 30)}`,
-  },
-  INVALID_DATE: {
-    href: '#endDate',
-    text: `Select an available date from the calendar`,
-  },
-}
-
-export default function validateForm({ endDate }: PunishmentForm): FormError | null {
+export default function validateForm({ endDate, firstCompletionDate }: PunishmentForm): FormError | null {
   const date = parseDatePickerDate(endDate)
+  const hearingDateText = firstCompletionDate ? moment(firstCompletionDate).format('D MMMM YYYY') : ''
 
   if (!date) {
-    return errors.MISSING_DATE
+    return {
+      href: '#endDate',
+      text: `Enter when the punishment must be completed by, for example, ${exampleFutureDate('', 30)}`,
+    }
   }
-  if (date.isBefore(moment(), 'day')) {
-    return errors.INVALID_DATE
+  if (firstCompletionDate && date.isBefore(firstCompletionDate, 'day')) {
+    return {
+      href: '#endDate',
+      text: `Select an available date from the calendar`,
+    }
   }
 
   return null

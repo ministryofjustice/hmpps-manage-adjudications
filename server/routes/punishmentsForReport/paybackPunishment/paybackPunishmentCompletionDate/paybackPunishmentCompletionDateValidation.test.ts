@@ -3,10 +3,11 @@ import { exampleFutureDate } from '../../punishmentBatch/duration/durationValida
 import validateForm from './paybackPunishmentCompletionDateValidation'
 
 describe('Completion Date Validations', () => {
+  const firstCompletionDate = '2026-10-01'
   it.each([
     {
       scenario: 'Valid date',
-      endDate: moment().format('DD/MM/YYYY'),
+      endDate: moment(firstCompletionDate).format('DD/MM/YYYY'),
       message: null,
     },
     {
@@ -16,10 +17,10 @@ describe('Completion Date Validations', () => {
     },
     {
       scenario: 'Past date',
-      endDate: moment().subtract(1, 'day').format('DD/MM/YYYY'),
+      endDate: moment(firstCompletionDate).subtract(1, 'days').format('DD/MM/YYYY'),
       message: `Select an available date from the calendar`,
     },
   ])('$scenario response', ({ endDate, message }) => {
-    expect(validateForm({ endDate })).toEqual(message ? { href: '#endDate', text: message } : null)
+    expect(validateForm({ endDate, firstCompletionDate })).toEqual(message ? { href: '#endDate', text: message } : null)
   })
 })
