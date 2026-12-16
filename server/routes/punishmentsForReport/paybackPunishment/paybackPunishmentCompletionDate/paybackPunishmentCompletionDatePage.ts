@@ -4,7 +4,7 @@ import { Request, Response } from 'express'
 import { ParsedUrlQuery } from 'querystring'
 import { FormError } from '../../../../@types/template'
 import UserService from '../../../../services/userService'
-import { formatDateForDatePicker, hasAnyRole } from '../../../../utils/utils'
+import { formatDateForDatePicker, formatTimestampTo, hasAnyRole } from '../../../../utils/utils'
 import adjudicationUrls from '../../../../utils/urlGenerator'
 import PunishmentsService from '../../../../services/punishmentsService'
 import validateForm from './paybackPunishmentCompletionDateValidation'
@@ -12,6 +12,7 @@ import validateForm from './paybackPunishmentCompletionDateValidation'
 type PageData = {
   error?: FormError
   endDate?: string
+  firstCompletionDate?: string
 }
 
 export enum PageRequestType {
@@ -40,39 +41,46 @@ export default class PaybackPunishmentCompletionDatePage {
 
   private renderView = async (req: Request, res: Response, pageData: PageData): Promise<void> => {
     const { chargeNumber } = req.params
-    const { error, endDate } = pageData
+    const { error, endDate, firstCompletionDate } = pageData
 
     return res.render(`pages/paybackPunishmentCompletionDate.njk`, {
       cancelHref: adjudicationUrls.awardPunishments.urls.modified(chargeNumber),
       errors: error ? [error] : [],
       endDate,
-      today: formatDateForDatePicker(new Date().toISOString(), 'short'),
+      minStartDate: formatTimestampTo(firstCompletionDate, 'DD/MM/YYYY'),
     })
   }
 
   view = async (req: Request, res: Response): Promise<void> => {
     const userRoles = await this.userService.getUserRoles(res.locals.user.token)
     const { chargeNumber, redisId } = req.params
+    const { user } = res.locals
 
     if (!hasAnyRole(['ADJUDICATIONS_REVIEWER'], userRoles)) {
       return res.render('pages/notFound.njk', { url: req.headers.referer || adjudicationUrls.homepage.root })
     }
+
+    // Get date to limit first selectable date of date picker
+    const lastHearingDate = await this.punishmentsService.getLastHearingDate(chargeNumber, user)
 
     if (this.pageOptions.isEdit()) {
       const sessionData = await this.punishmentsService.getSessionPunishment(req, chargeNumber, redisId)
 
       return this.renderView(req, res, {
         endDate: sessionData?.endDate,
+        firstCompletionDate: formatTimestampTo(lastHearingDate, 'DD/MM/YYYY'),
       })
     }
 
-    return this.renderView(req, res, {})
+    return this.renderView(req, res, { firstCompletionDate: formatTimestampTo(lastHearingDate, 'DD/MM/YYYY') })
   }
 
   submit = async (req: Request, res: Response): Promise<void> => {
     const { chargeNumber, redisId } = req.params
     const { endDate } = req.body
     const { duration } = req.query
+    const { user } = res.locals
+    const lastHearingDate = await this.punishmentsService.getLastHearingDate(chargeNumber, user)
 
     const error = validateForm({ endDate })
 
