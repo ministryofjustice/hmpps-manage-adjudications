@@ -9,6 +9,7 @@ import { PrisonerGender } from '../data/DraftAdjudicationResult'
 import adjudicationUrls from '../utils/urlGenerator'
 import { User } from '../data/hmppsManageUsersClient'
 import { Alert } from '../utils/alertHelper'
+import HighProfilePrisonerService, { RESTRICTED } from './highProfilePrisonerService'
 
 export interface PrisonerSearchSummary extends PrisonerSearchResult {
   displayName: string
@@ -56,7 +57,10 @@ export interface PrisonerSearch {
 }
 
 export default class PrisonerSearchService {
-  constructor(private readonly hmppsAuthClient: HmppsAuthClient) {}
+  constructor(
+    private readonly hmppsAuthClient: HmppsAuthClient,
+    private readonly highProfilePrisonerService: HighProfilePrisonerService,
+  ) {}
 
   private static enhancePrisoner(prisoner: PrisonerSearchResult) {
     return {
@@ -95,11 +99,17 @@ export default class PrisonerSearchService {
     const token = await this.hmppsAuthClient.getSystemClientToken(user.username)
 
     const results = await new PrisonerSearchClient(token).search(searchRequest)
+    const restrictedPrisonerNumbers = await this.highProfilePrisonerService.getRestrictedPrisonerNumbers(results, user)
     const enhancedResults = results.map(prisoner => {
       return {
         ...prisoner,
         onlyShowPrisonName: prisoner.prisonId !== user.meta.caseLoadId,
         ...PrisonerSearchService.enhancePrisoner(prisoner),
+        ...(restrictedPrisonerNumbers.has(prisoner.prisonerNumber) && {
+          prisonName: RESTRICTED,
+          cellLocation: RESTRICTED,
+          displayCellLocation: RESTRICTED,
+        }),
       }
     })
 

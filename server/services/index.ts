@@ -9,6 +9,7 @@ import TokenStore from '../data/tokenStore'
 import PlaceOnReportService from './placeOnReportService'
 import CuriousApiService from './curiousApiService'
 import ReportedAdjudicationsService from './reportedAdjudicationsService'
+import HighProfilePrisonerService from './highProfilePrisonerService'
 import PrisonerSearchService from './prisonerSearchService'
 import LocationService from './locationService'
 import DecisionTreeService from './decisionTreeService'
@@ -54,7 +55,6 @@ const reportedAdjudicationsService = new ReportedAdjudicationsService(
   locationService,
   userService,
 )
-const prisonerSearchService = new PrisonerSearchService(hmppsAuthClient)
 const damagesSessionService = new DamagesSessionService()
 const evidenceSessionService = new EvidenceSessionService()
 const decisionTreeService = new DecisionTreeService(
@@ -90,10 +90,13 @@ const frontendComponentService = new FrontendComponentService(frontendComponentA
 // the existing HmppsAuthClient already provides and caches. The system client must hold
 // ROLE_VIEW_PRISONER_DATA for these calls to succeed.
 const permissionsService = PermissionsService.create({
+  permissionsConfig: config.features.highProfilePrisonersEnabled ? config.apis.permissions : undefined,
   prisonerSearchConfig: config.apis.prisonerSearch,
   authenticationClient: { getToken: (username?: string) => hmppsAuthClient.getSystemClientToken(username) },
   logger,
 })
+const highProfilePrisonerService = new HighProfilePrisonerService(permissionsService)
+const prisonerSearchService = new PrisonerSearchService(hmppsAuthClient, highProfilePrisonerService)
 
 const auditService = AuditServiceFactory.createInstance(config.sqs.audit, logger)
 
@@ -119,6 +122,7 @@ export const services = {
   createOnBehalfOfSessionService,
   frontendComponentService,
   permissionsService,
+  highProfilePrisonerService,
   auditService,
 }
 
