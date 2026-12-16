@@ -31,6 +31,8 @@ export interface OffenderBannerInfo {
   movementDate: string
   toAgencyDescription: string
   prisonerName: string
+  /** Where the prisoner is now, which may not be the prison they moved to */
+  currentPrisonId?: string
 }
 
 export interface DamageObligation {

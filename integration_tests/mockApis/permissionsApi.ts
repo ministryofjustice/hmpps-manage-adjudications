@@ -19,15 +19,15 @@ const stubCheckHighProfilePrisoners = ({
   highProfilePrisoners = [],
   status = 200,
 }: {
-  prisonerNumbersToCheck: string[]
+  prisonerNumbersToCheck?: string[]
   highProfilePrisoners?: string[]
   status?: number
-}): SuperAgentRequest =>
+} = {}): SuperAgentRequest =>
   stubFor({
     request: {
       method: 'POST',
       urlPattern: '/permissionsApi/api/high-profile-prisoners',
-      bodyPatterns: [{ equalToJson: { prisonerNumbersToCheck } }],
+      ...(prisonerNumbersToCheck && { bodyPatterns: [{ equalToJson: { prisonerNumbersToCheck } }] }),
     },
     response: {
       status,

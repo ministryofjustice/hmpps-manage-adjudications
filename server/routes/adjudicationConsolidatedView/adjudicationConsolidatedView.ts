@@ -114,7 +114,7 @@ export default class AdjudicationConsolidatedView {
       prisoner,
       user,
     )
-    const { history, latestHearingId } = await this.getInfoForHearings(reportedAdjudication, user)
+    const { history, latestHearingId } = await this.getInfoForHearings(reportedAdjudication, prisoner, user)
 
     const { punishments, filteredPunishments, punishmentComments, quashed, chargeProved, corrupted } =
       await this.getInfoForPunishments(reportedAdjudication, user)
@@ -169,8 +169,16 @@ export default class AdjudicationConsolidatedView {
     }
   }
 
-  private getInfoForHearings = async (reportedAdjudication: ReportedAdjudication, user: User) => {
-    const history = await this.reportedAdjudicationsService.getOutcomesHistory(reportedAdjudication.outcomes, user)
+  private getInfoForHearings = async (
+    reportedAdjudication: ReportedAdjudication,
+    prisoner: PrisonerResultSummary,
+    user: User,
+  ) => {
+    const history = await this.reportedAdjudicationsService.getOutcomesHistory(
+      reportedAdjudication.outcomes,
+      prisoner,
+      user,
+    )
     const latestHearingId = reportedAdjudication.hearings?.length
       ? reportedAdjudication.hearings[reportedAdjudication.hearings.length - 1].id
       : null

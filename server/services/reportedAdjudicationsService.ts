@@ -69,6 +69,7 @@ import { PunishmentType } from '../data/PunishmentResult'
 import { EstablishmentInformation } from '../@types/template'
 import { AdjudicationHistoryBookingType } from '../data/AdjudicationHistoryData'
 import UserService from './userService'
+import HighProfilePrisonerService, { isPrisonOutsideCaseloads, RESTRICTED } from './highProfilePrisonerService'
 import logger from '../../logger'
 
 function getNonEnglishLanguage(primaryLanguage: string): string {
@@ -91,6 +92,9 @@ export default class ReportedAdjudicationsService {
     private readonly curiousApiService: CuriousApiService,
     private readonly locationService: LocationService,
     private readonly userService: UserService,
+    // Optional only so that tests which mock this service need not pass it. The calls below are not
+    // optional, so a restricted location can never be shown because this was left out
+    private readonly highProfilePrisonerService?: HighProfilePrisonerService,
   ) {}
 
   async getReportedAdjudicationDetails(
@@ -426,6 +430,16 @@ export default class ReportedAdjudicationsService {
       ).map(prisonerDetail => [prisonerDetail.offenderNo, prisonerDetail]),
     )
 
+    const restrictedPrisonerNumbers = await this.highProfilePrisonerService.getRestrictedPrisonerNumbers(
+      pageResponse.content.map(({ prisonerNumber, overrideAgencyId }) => ({
+        prisonerNumber,
+        prisonId: prisonerDetails.get(prisonerNumber)?.agencyId ?? overrideAgencyId,
+      })),
+      user,
+    )
+    const isDestinationRestricted = ({ prisonerNumber, overrideAgencyId }: ReportedAdjudication) =>
+      restrictedPrisonerNumbers.has(prisonerNumber) && isPrisonOutsideCaseloads(overrideAgencyId, user)
+
     const uniqueAgencyIds = [
       ...new Set(
         pageResponse.content.reduce<string[]>(
@@ -453,7 +467,9 @@ export default class ReportedAdjudicationsService {
         prisonerDetails.get(reportedAdjudication.prisonerNumber),
         reporterNameByUsernameMap.get(reportedAdjudication.createdByUserId),
         agencyNameByIdMap.get(reportedAdjudication.originatingAgencyId),
-        agencyNameByIdMap.get(reportedAdjudication.overrideAgencyId),
+        isDestinationRestricted(reportedAdjudication)
+          ? RESTRICTED
+          : agencyNameByIdMap.get(reportedAdjudication.overrideAgencyId),
       )
       return {
         ...enhancedAdjudication,
@@ -482,12 +498,7 @@ export default class ReportedAdjudicationsService {
     const response = await this.getIssueDataForAdjudications(user, filter, filterUsingHearingDate)
     const { reportedAdjudications } = response
     const prisonerNumbers = reportedAdjudications.map(_ => _.prisonerNumber)
-    const prisonerDetails = new Map(
-      (await new PrisonApiClient(token).getBatchPrisonerDetails(prisonerNumbers)).map(prisonerDetail => [
-        prisonerDetail.offenderNo,
-        prisonerDetail,
-      ]),
-    )
+    const prisonerDetails = await this.getPrisonersWithVisibleLocations(prisonerNumbers, token, user)
 
     const alertMap = filterUsingHearingDate ? await this.getAlerts(prisonerNumbers, user) : null
 
@@ -510,6 +521,27 @@ export default class ReportedAdjudicationsService {
         filterUsingHearingDate ? alertMap.get(reportedAdjudication.prisonerNumber) : null,
       )
     })
+  }
+
+  /** Looks up prisoners by number, replacing the current location of any who are restricted */
+  private async getPrisonersWithVisibleLocations(
+    prisonerNumbers: string[],
+    token: string,
+    user: User,
+  ): Promise<Map<string, PrisonerSimpleResult>> {
+    const prisoners = await new PrisonApiClient(token).getBatchPrisonerDetails(prisonerNumbers)
+    const restrictedPrisonerNumbers = await this.highProfilePrisonerService.getRestrictedPrisonerNumbers(
+      prisoners.map(({ offenderNo, agencyId }) => ({ prisonerNumber: offenderNo, prisonId: agencyId })),
+      user,
+    )
+    return new Map(
+      prisoners.map(prisoner => [
+        prisoner.offenderNo,
+        restrictedPrisonerNumbers.has(prisoner.offenderNo)
+          ? { ...prisoner, assignedLivingUnitDesc: RESTRICTED }
+          : prisoner,
+      ]),
+    )
   }
 
   async getAlerts(prisonerNumbers: string[], user: User): Promise<Map<string, Alert[]>> {
@@ -842,13 +874,17 @@ export default class ReportedAdjudicationsService {
   async getPrisonerDetails(prisonerNumber: string, user: User): Promise<PrisonerResultSummary> {
     const token = await this.hmppsAuthClient.getSystemClientToken(user.username)
     const prisoner = await new PrisonApiClient(token).getPrisonerDetails(prisonerNumber)
+    const restricted = await this.highProfilePrisonerService.isRestricted(
+      { prisonerNumber: prisoner.offenderNo, prisonId: prisoner.agencyId },
+      user,
+    )
 
     const enhancedResult = {
       ...prisoner,
       friendlyName: convertToTitleCase(`${prisoner.firstName} ${prisoner.lastName}`),
       displayName: convertToTitleCase(`${prisoner.lastName}, ${prisoner.firstName}`),
       prisonerNumber: prisoner.offenderNo,
-      currentLocation: formatLocation(prisoner.assignedLivingUnit.description),
+      currentLocation: restricted ? RESTRICTED : formatLocation(prisoner.assignedLivingUnit.description),
     }
 
     return enhancedResult
@@ -908,9 +944,17 @@ export default class ReportedAdjudicationsService {
     return new Map(usernamesAndNames.map(name => [name?.username, name?.name]))
   }
 
-  async getOutcomesHistory(history: OutcomeHistory, user: User) {
+  async getOutcomesHistory(
+    history: OutcomeHistory,
+    prisoner: Pick<PrisonerResultSummary, 'prisonerNumber' | 'agencyId'>,
+    user: User,
+  ) {
     if (!history.length) return []
     const hearings = history.filter((item: OutcomeDetailsHistory & HearingDetailsHistory) => !!item.hearing)
+    const restricted = await this.highProfilePrisonerService.isRestricted(
+      { prisonerNumber: prisoner.prisonerNumber, prisonId: prisoner.agencyId },
+      user,
+    )
 
     const [locationNamesByIdMap, agencyNameByLocationIdMap, governorMap] = await Promise.all([
       this.getHearingLocationMap(hearings, user),
@@ -939,12 +983,13 @@ export default class ReportedAdjudicationsService {
         // Reconstruct the data but add the hearing location name
         const hearingLocationName = locationNamesByIdMap.get(historyItem.hearing.locationId as string) || ''
         const convertedGovAdjudicator = governorMap.get(historyItem.hearing.outcome?.adjudicator) || ''
+        const agencyName = agencyNameByLocationIdMap.get(historyItem.hearing.agencyId)
+        const locationName = hearingLocationName ? `${hearingLocationName}, ${agencyName}` : `${agencyName}`
         return {
           hearing: {
             ...historyItem.hearing,
-            locationName: hearingLocationName
-              ? `${hearingLocationName}, ${agencyNameByLocationIdMap.get(historyItem.hearing.agencyId)}`
-              : `${agencyNameByLocationIdMap.get(historyItem.hearing.agencyId)}`,
+            locationName:
+              restricted && isPrisonOutsideCaseloads(historyItem.hearing.agencyId, user) ? RESTRICTED : locationName,
             convertedAdjudicator: historyItem.hearing.oicHearingType.includes('GOV') ? convertedGovAdjudicator : null,
           },
           ...historyItem.outcome,
@@ -1279,6 +1324,7 @@ export default class ReportedAdjudicationsService {
       movementDate: convertedMovementDate,
       toAgencyDescription,
       prisonerName: convertToTitleCase(`${prisoner.firstName} ${prisoner.lastName}`),
+      currentPrisonId: prisoner.agencyId,
     }
   }
 
@@ -1299,8 +1345,12 @@ export default class ReportedAdjudicationsService {
           dateTimeOfDiscovery,
           user,
         )
-        const { movementDate, prisonerName, toAgencyDescription } = movementData
-        return movementData
+        const { movementDate, prisonerName, toAgencyDescription, currentPrisonId } = movementData
+        const restricted = await this.highProfilePrisonerService.isRestricted(
+          { prisonerNumber, prisonId: currentPrisonId ?? overrideAgencyId },
+          user,
+        )
+        return movementData && !restricted
           ? `${prisonerName} was transferred to ${toAgencyDescription} on ${movementDate}`
           : `This prisoner was transferred to another establishment.`
       } catch {
@@ -1378,12 +1428,7 @@ export default class ReportedAdjudicationsService {
       reportedAdjudicationResult => reportedAdjudicationResult.reportedAdjudication.prisonerNumber,
     )
     const token = await this.hmppsAuthClient.getSystemClientToken(user.username)
-    const prisonerDetails = new Map(
-      (await new PrisonApiClient(token).getBatchPrisonerDetails(prisonerNumbers)).map(prisonerDetail => [
-        prisonerDetail.offenderNo,
-        prisonerDetail,
-      ]),
-    )
+    const prisonerDetails = await this.getPrisonersWithVisibleLocations(prisonerNumbers, token, user)
 
     let awardedPunishmentsAndDamages: AwardedPunishmentsAndDamages[] = adjudicationsForHearings.map(
       reportedAdjudicationResult =>

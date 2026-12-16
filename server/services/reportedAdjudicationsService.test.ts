@@ -1,4 +1,5 @@
 import moment from 'moment'
+import type { PermissionsService } from '@ministryofjustice/hmpps-prison-permissions-lib'
 import ReportedAdjudicationsService from './reportedAdjudicationsService'
 
 import PrisonApiClient from '../data/prisonApiClient'
@@ -25,6 +26,8 @@ import HmppsManageUsersClient, { User } from '../data/hmppsManageUsersClient'
 import { AdjudicationHistoryBookingType } from '../data/AdjudicationHistoryData'
 import UserService from './userService'
 import { LocationsApiLocation } from '../data/PrisonLocationResult'
+import HighProfilePrisonerService from './highProfilePrisonerService'
+import config from '../config'
 
 const testData = new TestData()
 
@@ -46,6 +49,8 @@ const getPrisonerAdjudicationHistoryAllBookings = jest.fn()
 const getDamageObligation = jest.fn()
 const getBalances = jest.fn()
 const getDataForDis5 = jest.fn()
+const getTransferredAdjudications = jest.fn()
+const checkHighProfilePrisonerStatuses = jest.fn()
 
 jest.mock('../data/hmppsAuthClient')
 jest.mock('../data/hmppsManageUsersClient')
@@ -73,6 +78,7 @@ jest.mock('../data/manageAdjudicationsUserTokensClient', () => {
   return jest.fn().mockImplementation(() => {
     return {
       getAllCompletedAdjudications,
+      getTransferredAdjudications,
     }
   })
 })
@@ -105,6 +111,10 @@ const hmppsManageUsersClient = new HmppsManageUsersClient() as jest.Mocked<Hmpps
 const curiousApiService = new CuriousApiService() as jest.Mocked<CuriousApiService>
 const locationService = new LocationService(null) as jest.Mocked<LocationService>
 const userService = new UserService(null, null) as jest.Mocked<UserService>
+// The real service, so that these tests cover the caseload rule as well as what is shown
+const highProfilePrisonerService = new HighProfilePrisonerService({
+  checkHighProfilePrisonerStatuses,
+} as unknown as PermissionsService)
 
 const token = 'token-1'
 const user = {
@@ -147,6 +157,7 @@ describe('reportedAdjudicationsService', () => {
       curiousApiService,
       locationService,
       userService,
+      highProfilePrisonerService,
     )
   })
 
@@ -946,8 +957,10 @@ describe('reportedAdjudicationsService', () => {
     })
   })
   describe('getOutcomesHistory', () => {
+    const prisonerInCaseload = { prisonerNumber: 'G6123VU', agencyId: 'MDI' }
+
     it('returns empty array if there is no history present', async () => {
-      const result = await service.getOutcomesHistory([], user)
+      const result = await service.getOutcomesHistory([], prisonerInCaseload, user)
       expect(result).toEqual([])
     })
     it('returns the correct data when everything is available except location name', async () => {
@@ -980,7 +993,7 @@ describe('reportedAdjudicationsService', () => {
           },
         },
       ]
-      const result = await service.getOutcomesHistory(history, user)
+      const result = await service.getOutcomesHistory(history, prisonerInCaseload, user)
       const expectedResult = [
         {
           hearing: {
@@ -1043,7 +1056,7 @@ describe('reportedAdjudicationsService', () => {
       ]
       locationService.getCorrespondingDpsLocationId.mockResolvedValue('location-id')
 
-      const result = await service.getOutcomesHistory(history, user)
+      const result = await service.getOutcomesHistory(history, prisonerInCaseload, user)
       const expectedResult = [
         {
           hearing: {
@@ -1387,6 +1400,243 @@ describe('reportedAdjudicationsService', () => {
       expect(result).toEqual({
         originatingAgencyToAddOutcome: true,
         transferBannerContent: 'This incident was reported at Moorland (HMP & YOI)',
+      })
+    })
+  })
+  describe('high-profile prisoners', () => {
+    const wasEnabled = config.features.highProfilePrisonersEnabled
+    const userWithCaseLoads = { ...user, caseLoads: [{ caseLoadId: 'MDI' }] } as User
+    const agencyNames: Record<string, string> = { MDI: 'Moorland (HMP & YOI)', LEI: 'Leeds (HMP)' }
+
+    beforeEach(() => {
+      config.features.highProfilePrisonersEnabled = true
+      checkHighProfilePrisonerStatuses.mockImplementation(
+        async (prisonerNumbers: string[]) => new Set(prisonerNumbers.filter(number => number === 'G6123VU')),
+      )
+      locationService.getAgency.mockImplementation(async agencyId => ({
+        ...agency,
+        agencyId,
+        description: agencyNames[agencyId],
+      }))
+      locationService.getCorrespondingDpsLocationId.mockResolvedValue('location-id')
+      locationService.getIncidentLocation.mockResolvedValue({
+        id: 'location-id',
+        localName: 'Adjudication room',
+      } as LocationsApiLocation)
+    })
+
+    afterEach(() => {
+      config.features.highProfilePrisonersEnabled = wasEnabled
+      checkHighProfilePrisonerStatuses.mockReset()
+    })
+
+    const prisonerAt = (agencyId: string, offenderNo = 'G6123VU') =>
+      testData.prisonerResultSummary({ offenderNo, firstName: 'Harry', lastName: 'Potter', agencyId })
+
+    describe('getPrisonerDetails', () => {
+      it.each([
+        ['a high-profile prisoner outside the user’s caseloads', prisonerAt('LEI'), 'Restricted'],
+        ['a high-profile prisoner in the user’s caseloads', prisonerAt('MDI'), '1-2-015'],
+        ['any other prisoner outside the user’s caseloads', prisonerAt('LEI', 'A1234AA'), '1-2-015'],
+      ])('shows the right location for %s', async (_, prisoner, expectedLocation) => {
+        getPrisonerDetails.mockResolvedValue(prisoner)
+
+        const result = await service.getPrisonerDetails(prisoner.offenderNo, userWithCaseLoads)
+
+        expect(result.currentLocation).toEqual(expectedLocation)
+        expect(result.displayName).toEqual('Potter, Harry')
+      })
+    })
+
+    describe('getTransferBannerInfo', () => {
+      const transferredReport = testData.reportedAdjudication({
+        chargeNumber: '123',
+        prisonerNumber: 'G6123VU',
+        status: ReportedAdjudicationStatus.UNSCHEDULED,
+        overrideAgencyId: 'LEI',
+      })
+
+      beforeEach(() => getMovementByOffender.mockResolvedValue(testData.prisonerMovement({ offenderNo: 'G6123VU' })))
+
+      it('does not name the prison or the date while the prisoner is outside the user’s caseloads', async () => {
+        getPrisonerDetails.mockResolvedValue(prisonerAt('LEI'))
+
+        const result = await service.getTransferBannerInfo(transferredReport, userWithCaseLoads)
+
+        expect(result.transferBannerContent).toEqual('This prisoner was transferred to another establishment.')
+      })
+
+      it('names the prison for any other prisoner outside the user’s caseloads', async () => {
+        getPrisonerDetails.mockResolvedValue(prisonerAt('LEI', 'A1234AA'))
+
+        const result = await service.getTransferBannerInfo(
+          { ...transferredReport, prisonerNumber: 'A1234AA' },
+          userWithCaseLoads,
+        )
+
+        expect(result.transferBannerContent).toEqual('Harry Potter was transferred to Leeds (HMP) on 19 November 2030')
+      })
+
+      it('names the prison once the prisoner is back in the user’s caseloads', async () => {
+        getPrisonerDetails.mockResolvedValue(prisonerAt('MDI'))
+
+        const result = await service.getTransferBannerInfo(transferredReport, userWithCaseLoads)
+
+        expect(result.transferBannerContent).toEqual('Harry Potter was transferred to Leeds (HMP) on 19 November 2030')
+      })
+    })
+
+    describe('getTransferredAdjudicationReports', () => {
+      const getReports = async (
+        prisoners: { offenderNo: string; agencyId: string }[],
+        reportUser: User = userWithCaseLoads,
+      ) => {
+        getTransferredAdjudications.mockResolvedValue({
+          content: ['G6123VU', 'A1234AA'].map(prisonerNumber =>
+            testData.reportedAdjudication({ chargeNumber: prisonerNumber, prisonerNumber, overrideAgencyId: 'LEI' }),
+          ),
+        })
+        getBatchPrisonerDetails.mockResolvedValue(prisoners)
+        const { content } = await service.getTransferredAdjudicationReports(reportUser, null, null)
+        return content.map(report => [report.prisonerNumber, report.overrideAgencyName, report.originatingAgencyName])
+      }
+
+      it('hides where a high-profile prisoner moved to, but not other prisoners', async () => {
+        expect(await getReports([prisonerAt('LEI'), prisonerAt('LEI', 'A1234AA')])).toEqual([
+          ['G6123VU', 'Restricted', 'Moorland (HMP & YOI)'],
+          ['A1234AA', 'Leeds (HMP)', 'Moorland (HMP & YOI)'],
+        ])
+      })
+
+      it('hides nothing once the prisoner is back in the user’s caseloads', async () => {
+        expect(await getReports([prisonerAt('MDI'), prisonerAt('LEI', 'A1234AA')])).toEqual([
+          ['G6123VU', 'Leeds (HMP)', 'Moorland (HMP & YOI)'],
+          ['A1234AA', 'Leeds (HMP)', 'Moorland (HMP & YOI)'],
+        ])
+      })
+
+      it('still names a prison in the user’s caseloads when the prisoner has since moved elsewhere', async () => {
+        const userWithBothPrisons = { ...user, caseLoads: [{ caseLoadId: 'MDI' }, { caseLoadId: 'LEI' }] } as User
+
+        const [[, overrideAgencyName]] = await getReports([prisonerAt('BXI')], userWithBothPrisons)
+
+        expect(overrideAgencyName).toEqual('Leeds (HMP)')
+      })
+
+      it('uses the prison on the report when the prisoner’s current prison is not known', async () => {
+        const [[, overrideAgencyName]] = await getReports([])
+
+        expect(overrideAgencyName).toEqual('Restricted')
+      })
+    })
+
+    describe('lists showing the current location of each prisoner', () => {
+      const prisoners = [prisonerAt('LEI'), prisonerAt('LEI', 'A1234AA'), prisonerAt('MDI', 'G7234VB')].map(
+        ({ offenderNo, firstName, lastName, agencyId }) => ({
+          ...testData.simplePrisoner(offenderNo, firstName, lastName, '1-2-015'),
+          agencyId,
+        }),
+      )
+      const reports = prisoners.map(({ offenderNo }) =>
+        testData.reportedAdjudication({
+          chargeNumber: offenderNo,
+          prisonerNumber: offenderNo,
+          status: ReportedAdjudicationStatus.CHARGE_PROVED,
+          punishments: [],
+        }),
+      )
+      const possibleLocations = [{ locationId: 1, locationPrefix: '1-2' }] as unknown as Parameters<
+        typeof service.getAwardedPunishmentsAndDamages
+      >[1]
+
+      beforeEach(() => getBatchPrisonerDetails.mockResolvedValue(prisoners))
+
+      it('hides it on the lists of forms to issue and print', async () => {
+        getReportedAdjudicationIssueData.mockResolvedValue({ reportedAdjudications: reports })
+
+        const result = await service.getAdjudicationDISFormData(
+          userWithCaseLoads,
+          { fromDate: moment(), toDate: moment(), locationId: null, issueStatus: [] },
+          false,
+        )
+
+        expect(result.map(report => [report.chargeNumber, report.prisonerLocation])).toEqual([
+          ['G6123VU', 'Restricted'],
+          ['A1234AA', '1-2-015'],
+          ['G7234VB', '1-2-015'],
+        ])
+      })
+
+      describe('hearing outcomes', () => {
+        beforeEach(() => {
+          getHearingsGivenAgencyAndDate.mockResolvedValue({
+            hearings: reports.map(({ chargeNumber, prisonerNumber }) => ({
+              chargeNumber,
+              prisonerNumber,
+              dateTimeOfHearing: '2023-06-23T18:00:00',
+            })),
+          })
+          getReportedAdjudication.mockImplementation(async chargeNumber => ({
+            reportedAdjudication: reports.find(report => report.chargeNumber === chargeNumber),
+          }))
+        })
+
+        const getOutcomes = async (locationId: number) => {
+          const filter = { hearingDate: '2023-06-23', locationId } as unknown as Parameters<
+            typeof service.getAwardedPunishmentsAndDamages
+          >[0]
+          const result = await service.getAwardedPunishmentsAndDamages(
+            filter,
+            possibleLocations,
+            false,
+            userWithCaseLoads,
+          )
+          return result.map(outcome => [outcome.chargeNumber, outcome.prisonerLocation])
+        }
+
+        it('hides it', async () => {
+          expect(await getOutcomes(null)).toEqual([
+            ['G6123VU', 'Restricted'],
+            ['A1234AA', '1-2-015'],
+            ['G7234VB', '1-2-015'],
+          ])
+        })
+
+        it('does not reveal it through the location filter', async () => {
+          expect(await getOutcomes(1)).toEqual([
+            ['A1234AA', '1-2-015'],
+            ['G7234VB', '1-2-015'],
+          ])
+        })
+      })
+    })
+
+    describe('getOutcomesHistory', () => {
+      const history = [
+        { hearing: testData.singleHearing({ dateTimeOfHearing: '2023-06-23T18:00:00', agencyId: 'MDI' }) },
+        { hearing: testData.singleHearing({ dateTimeOfHearing: '2023-06-24T18:00:00', agencyId: 'LEI' }) },
+      ] as OutcomeHistory
+
+      const getHearingLocations = async (prisoner: { prisonerNumber: string; agencyId: string }) => {
+        const result = await service.getOutcomesHistory(history, prisoner, userWithCaseLoads)
+        return (result as { hearing: { locationName: string } }[]).map(item => item.hearing.locationName)
+      }
+
+      it('hides only the hearings held outside the user’s caseloads', async () => {
+        expect(await getHearingLocations(prisonerAt('LEI'))).toEqual([
+          'Adjudication room, Moorland (HMP & YOI)',
+          'Restricted',
+        ])
+      })
+
+      it.each([
+        ['a high-profile prisoner in the user’s caseloads', prisonerAt('MDI')],
+        ['any other prisoner outside the user’s caseloads', prisonerAt('LEI', 'A1234AA')],
+      ])('hides nothing for %s', async (_, prisoner) => {
+        expect(await getHearingLocations(prisoner)).toEqual([
+          'Adjudication room, Moorland (HMP & YOI)',
+          'Adjudication room, Leeds (HMP)',
+        ])
       })
     })
   })

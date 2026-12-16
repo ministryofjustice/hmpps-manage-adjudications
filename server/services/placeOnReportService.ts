@@ -40,6 +40,7 @@ import HmppsManageUsersClient, { User } from '../data/hmppsManageUsersClient'
 import ManageAdjudicationsUserTokensClient from '../data/manageAdjudicationsUserTokensClient'
 import config from '../config'
 import LocationService from './locationService'
+import HighProfilePrisonerService, { RESTRICTED } from './highProfilePrisonerService'
 
 export interface PrisonerResultSummary extends PrisonerResult {
   friendlyName: string
@@ -68,6 +69,9 @@ export default class PlaceOnReportService {
     private readonly hmppsAuthClient: HmppsAuthClient,
     private readonly hmppsManageUsersClient: HmppsManageUsersClient,
     private readonly locationService: LocationService,
+    // Optional only so that tests which mock this service need not pass it. The calls below are not
+    // optional, so a restricted location can never be shown because this was left out
+    private readonly highProfilePrisonerService?: HighProfilePrisonerService,
   ) {}
 
   async getPrisonerImage(prisonerNumber: string, user: User): Promise<Readable> {
@@ -78,13 +82,17 @@ export default class PlaceOnReportService {
   async getPrisonerDetails(prisonerNumber: string, user: User): Promise<PrisonerResultSummary> {
     const token = await this.hmppsAuthClient.getSystemClientToken(user.username)
     const prisoner = await new PrisonApiClient(token).getPrisonerDetails(prisonerNumber)
+    const restricted = await this.highProfilePrisonerService.isRestricted(
+      { prisonerNumber: prisoner.offenderNo, prisonId: prisoner.agencyId },
+      user,
+    )
 
     const enhancedResult = {
       ...prisoner,
       friendlyName: convertToTitleCase(`${prisoner.firstName} ${prisoner.lastName}`),
       displayName: convertToTitleCase(`${prisoner.lastName}, ${prisoner.firstName}`),
       prisonerNumber: prisoner.offenderNo,
-      currentLocation: formatLocation(prisoner.assignedLivingUnit.description),
+      currentLocation: restricted ? RESTRICTED : formatLocation(prisoner.assignedLivingUnit.description),
     }
 
     return enhancedResult
