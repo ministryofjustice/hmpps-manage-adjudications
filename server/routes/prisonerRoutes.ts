@@ -7,13 +7,16 @@ import {
 } from '@ministryofjustice/hmpps-prison-permissions-lib'
 
 import PlaceOnReportService from '../services/placeOnReportService'
+import HighProfilePrisonerService from '../services/highProfilePrisonerService'
 
 export default function prisonerRoutes({
   placeOnReportService,
   permissionsService,
+  highProfilePrisonerService,
 }: {
   placeOnReportService: PlaceOnReportService
   permissionsService: PermissionsService
+  highProfilePrisonerService: HighProfilePrisonerService
 }): Router {
   const router = express.Router()
 
@@ -34,6 +37,11 @@ export default function prisonerRoutes({
         requestDependentOn: [PrisonerAdjudicationsPermission.read],
       })
       if (!isGranted(PrisonerAdjudicationsPermission.read, permissions)) {
+        return sendPlaceholder(res)
+      }
+
+      // Some roles can see adjudications in every prison, but not the photo of a high-profile prisoner elsewhere
+      if (await highProfilePrisonerService.isRestricted(prisoner, res.locals.user)) {
         return sendPlaceholder(res)
       }
 
