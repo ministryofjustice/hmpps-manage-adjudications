@@ -1,4 +1,4 @@
-import { ConfirmedOnReportData } from './ConfirmedOnReportData'
+import { ConfirmedOnReportData, getPrisonerLocationDescription } from './ConfirmedOnReportData'
 import { convertToTitleCase, formatTimestampTo } from '../utils/utils'
 import {
   ChargesWithSuspendedPunishments,
@@ -77,9 +77,7 @@ export default class adjudicationHistoryForCurrentSentenceData {
       `${confirmedOnReportData.prisonerFirstName} ${confirmedOnReportData.prisonerLastName}`,
     )
     this.prisonerNumber = confirmedOnReportData.prisonerNumber
-    this.prisonerLocationDescription = `${confirmedOnReportData.prisonerAgencyName} - ${
-      confirmedOnReportData.prisonerLivingUnitName || 'Unknown'
-    }`
+    this.prisonerLocationDescription = getPrisonerLocationDescription(confirmedOnReportData)
     this.discoveryDate = formatTimestampTo(dis5Data.dateOfDiscovery, 'dddd, D MMMM YYYY')
     this.chargeProvedSentenceCount = dis5Data.previousCount || 0
     this.chargeProvedAtCurrentEstablishmentCount = dis5Data.previousAtCurrentEstablishmentCount || 0

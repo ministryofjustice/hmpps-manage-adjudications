@@ -1,4 +1,4 @@
-import { ConfirmedOnReportData } from './ConfirmedOnReportData'
+import { ConfirmedOnReportData, getPrisonerLocationDescription } from './ConfirmedOnReportData'
 import { convertToTitleCase } from '../utils/utils'
 
 export default class adjudicationHearingContinuationData {
@@ -16,8 +16,6 @@ export default class adjudicationHearingContinuationData {
       `${confirmedOnReportData.prisonerLastName}, ${confirmedOnReportData.prisonerFirstName}`,
     )
     this.prisonerNumber = confirmedOnReportData.prisonerNumber
-    this.prisonerLocationDescription = `${confirmedOnReportData.prisonerAgencyName} - ${
-      confirmedOnReportData.prisonerLivingUnitName || 'Unknown'
-    }`
+    this.prisonerLocationDescription = getPrisonerLocationDescription(confirmedOnReportData)
   }
 }

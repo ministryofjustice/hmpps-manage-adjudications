@@ -69,6 +69,7 @@ export default defineConfig({
           return Promise.all([
             auth.stubSignIn(roles),
             auth.stubAuditSqs(),
+            permissionsApi.stubCheckHighProfilePrisoners(),
             adjudications.stubGetAgencyReportCounts({
               response: {
                 reviewTotal: 2,

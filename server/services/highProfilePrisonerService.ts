@@ -3,8 +3,6 @@ import config from '../config'
 import logger from '../../logger'
 import type { User } from '../data/hmppsManageUsersClient'
 
-export const RESTRICTED = 'Restricted'
-
 interface PrisonerWithPrison {
   prisonerNumber: string
   prisonId?: string
@@ -12,7 +10,7 @@ interface PrisonerWithPrison {
 
 // Same rule as isHighProfilePrisonerMiddleware in hmpps-prison-permissions-lib: a prisoner who is being
 // transferred (TRN) or has left prison (OUT) is not treated as being outside the user's caseloads.
-const isInPrisonOutsideCaseloads = ({ prisonId }: PrisonerWithPrison, user: User): boolean =>
+export const isPrisonOutsideCaseloads = (prisonId: string, user: User): boolean =>
   Boolean(prisonId) &&
   !['TRN', 'OUT'].includes(prisonId) &&
   !user.caseLoads?.some(caseLoad => caseLoad.caseLoadId === prisonId)
@@ -31,7 +29,7 @@ export default class HighProfilePrisonerService {
     if (!config.features.highProfilePrisonersEnabled) return new Set()
 
     const prisonerNumbers = prisoners
-      .filter(prisoner => isInPrisonOutsideCaseloads(prisoner, user))
+      .filter(prisoner => isPrisonOutsideCaseloads(prisoner.prisonId, user))
       .map(prisoner => prisoner.prisonerNumber)
     if (!prisonerNumbers.length) return new Set()
 

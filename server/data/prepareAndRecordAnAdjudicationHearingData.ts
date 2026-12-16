@@ -1,4 +1,4 @@
-import { ConfirmedOnReportData } from './ConfirmedOnReportData'
+import { ConfirmedOnReportData, getPrisonerLocationDescription } from './ConfirmedOnReportData'
 import { convertToTitleCase } from '../utils/utils'
 import { IncidentAndOffences } from '../services/decisionTreeService'
 import { DamageDetails, EvidenceDetails, WitnessDetails } from './DraftAdjudicationResult'
@@ -46,9 +46,7 @@ export default class prepareAndRecordAnAdjudicationHearingData {
     this.prisonerDisplayName = convertToTitleCase(
       `${confirmedOnReportData.prisonerLastName}, ${confirmedOnReportData.prisonerFirstName}`,
     )
-    this.prisonerLocationDescription = `${confirmedOnReportData.prisonerAgencyName} - ${
-      confirmedOnReportData.prisonerLivingUnitName || 'Unknown'
-    }`
+    this.prisonerLocationDescription = getPrisonerLocationDescription(confirmedOnReportData)
 
     this.prisonerNumber = confirmedOnReportData.prisonerNumber
     this.offences = offences
