@@ -1337,6 +1337,25 @@ describe('reportedAdjudicationsService', () => {
         transferBannerContent: 'Harry Potter was transferred to Leeds (HMP) on 19 November 2030',
       })
     })
+    it('if the user is based in the agency where the adjudication was created, but the transfer cannot be found', async () => {
+      getMovementByOffender.mockResolvedValue([])
+      getPrisonerDetails.mockResolvedValue(testData.simplePrisoner('G6123VU', 'Harry', 'Potter', '1-2-015'))
+
+      const reportedAdjudication = testData.reportedAdjudication({
+        chargeNumber: '123',
+        prisonerNumber: 'G6123VU',
+        status: ReportedAdjudicationStatus.UNSCHEDULED,
+        otherData: {
+          overrideAgencyId: 'LEI',
+          transferableActionsAllowed: true,
+        },
+      })
+      const result = await service.getTransferBannerInfo(reportedAdjudication, user)
+      expect(result).toEqual({
+        originatingAgencyToAddOutcome: false,
+        transferBannerContent: 'This prisoner was transferred to another establishment.',
+      })
+    })
     it('if the user is based in the agency where the adjudication has been transferred to', async () => {
       const reportedAdjudication = testData.reportedAdjudication({
         chargeNumber: '123',

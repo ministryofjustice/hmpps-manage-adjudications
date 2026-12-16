@@ -1299,10 +1299,9 @@ export default class ReportedAdjudicationsService {
           dateTimeOfDiscovery,
           user,
         )
+        if (!movementData) return 'This prisoner was transferred to another establishment.'
         const { movementDate, prisonerName, toAgencyDescription } = movementData
-        return movementData
-          ? `${prisonerName} was transferred to ${toAgencyDescription} on ${movementDate}`
-          : `This prisoner was transferred to another establishment.`
+        return `${prisonerName} was transferred to ${toAgencyDescription} on ${movementDate}`
       } catch {
         return null
       }
