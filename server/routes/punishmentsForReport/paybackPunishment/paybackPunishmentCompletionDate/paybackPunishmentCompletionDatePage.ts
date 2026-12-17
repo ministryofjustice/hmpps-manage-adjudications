@@ -93,7 +93,7 @@ export default class PaybackPunishmentCompletionDatePage {
 
     const error = validateForm({
       endDate,
-      firstCompletionDate,
+      lastHearingDate,
     })
 
     if (error)

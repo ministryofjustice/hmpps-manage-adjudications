@@ -3,11 +3,13 @@ import { exampleFutureDate } from '../../punishmentBatch/duration/durationValida
 import validateForm from './paybackPunishmentCompletionDateValidation'
 
 describe('Completion Date Validations', () => {
-  const firstCompletionDate = '2026-10-01'
+  const lastHearingDate = '01/10/2026'
+  const firstCompletionDate = moment(lastHearingDate).add(1, 'days')
+  const hearingDateText = moment(lastHearingDate).format('D MMMM YYYY')
   it.each([
     {
       scenario: 'Valid date',
-      endDate: moment(firstCompletionDate).format('DD/MM/YYYY'),
+      endDate: firstCompletionDate.format('DD/MM/YYYY'),
       message: null,
     },
     {
@@ -16,11 +18,11 @@ describe('Completion Date Validations', () => {
       message: `Enter when the punishment must be completed by, for example, ${exampleFutureDate('', 30)}`,
     },
     {
-      scenario: 'Past date',
-      endDate: moment(firstCompletionDate).subtract(1, 'days').format('DD/MM/YYYY'),
-      message: `Select an available date from the calendar`,
+      scenario: 'Before last day of hearing',
+      endDate: moment(lastHearingDate).format('DD/MM/YYYY'),
+      message: `Completion date must be after the last day of the hearing, ${hearingDateText}`,
     },
   ])('$scenario response', ({ endDate, message }) => {
-    expect(validateForm({ endDate, firstCompletionDate })).toEqual(message ? { href: '#endDate', text: message } : null)
+    expect(validateForm({ endDate, lastHearingDate })).toEqual(message ? { href: '#endDate', text: message } : null)
   })
 })

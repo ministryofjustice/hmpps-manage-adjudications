@@ -4,12 +4,12 @@ import { exampleFutureDate, parseDatePickerDate } from '../../punishmentBatch/du
 
 type PunishmentForm = {
   endDate?: string
-  firstCompletionDate?: string
+  lastHearingDate?: string
 }
 
-export default function validateForm({ endDate, firstCompletionDate }: PunishmentForm): FormError | null {
+export default function validateForm({ endDate, lastHearingDate }: PunishmentForm): FormError | null {
   const date = parseDatePickerDate(endDate)
-  const hearingDateText = firstCompletionDate ? moment(firstCompletionDate).format('D MMMM YYYY') : ''
+  const hearingDateText = lastHearingDate ? moment(lastHearingDate).format('D MMMM YYYY') : ''
 
   if (!date) {
     return {
@@ -17,10 +17,10 @@ export default function validateForm({ endDate, firstCompletionDate }: Punishmen
       text: `Enter when the punishment must be completed by, for example, ${exampleFutureDate('', 30)}`,
     }
   }
-  if (firstCompletionDate && date.isBefore(firstCompletionDate, 'day')) {
+  if (lastHearingDate && !date.isAfter(lastHearingDate, 'day')) {
     return {
       href: '#endDate',
-      text: `Select an available date from the calendar`,
+      text: `Completion date must be after the last day of the hearing, ${hearingDateText}`,
     }
   }
 
