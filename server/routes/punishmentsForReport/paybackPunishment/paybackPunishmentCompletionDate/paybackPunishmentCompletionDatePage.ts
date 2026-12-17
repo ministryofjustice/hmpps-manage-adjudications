@@ -5,7 +5,13 @@ import { Request, Response } from 'express'
 import { ParsedUrlQuery } from 'querystring'
 import { FormError } from '../../../../@types/template'
 import UserService from '../../../../services/userService'
-import { formatTimestampToDate, hasAnyRole, momentDateToDatePicker } from '../../../../utils/utils'
+import {
+  apiDateToDatePicker,
+  formatTimestampToDate,
+  hasAnyRole,
+  momentDateToApi,
+  momentDateToDatePicker,
+} from '../../../../utils/utils'
 import adjudicationUrls from '../../../../utils/urlGenerator'
 import PunishmentsService from '../../../../services/punishmentsService'
 import validateForm from './paybackPunishmentCompletionDateValidation'
@@ -63,18 +69,18 @@ export default class PaybackPunishmentCompletionDatePage {
 
     // Get date to limit first selectable date of date picker
     const lastHearingDate = await this.punishmentsService.getLastHearingDate(chargeNumber, user)
-    const firstCompletionDate = lastHearingDate ? momentDateToDatePicker(moment(lastHearingDate).add(1, 'days')) : null
+    const firstCompletionDate = lastHearingDate ? momentDateToApi(moment(lastHearingDate).add(1, 'days')) : null
 
     if (this.pageOptions.isEdit()) {
       const sessionData = await this.punishmentsService.getSessionPunishment(req, chargeNumber, redisId)
 
       return this.renderView(req, res, {
-        endDate: sessionData?.endDate,
+        endDate: sessionData?.endDate && apiDateToDatePicker(sessionData.endDate),
         firstCompletionDate,
       })
     }
 
-    return this.renderView(req, res, { firstCompletionDate: formatTimestampToDate(firstCompletionDate) })
+    return this.renderView(req, res, { firstCompletionDate })
   }
 
   submit = async (req: Request, res: Response): Promise<void> => {
@@ -83,7 +89,7 @@ export default class PaybackPunishmentCompletionDatePage {
     const { duration } = req.query
     const { user } = res.locals
     const lastHearingDate = await this.punishmentsService.getLastHearingDate(chargeNumber, user)
-    const firstCompletionDate = lastHearingDate ? momentDateToDatePicker(moment(lastHearingDate).add(1, 'days')) : null
+    const firstCompletionDate = lastHearingDate ? momentDateToApi(moment(lastHearingDate).add(1, 'days')) : null
 
     const error = validateForm({
       endDate,
@@ -94,7 +100,7 @@ export default class PaybackPunishmentCompletionDatePage {
       return this.renderView(req, res, {
         error,
         endDate,
-        firstCompletionDate: formatTimestampToDate(firstCompletionDate),
+        firstCompletionDate,
       })
 
     const redirectUrl = this.getRedirectUrl(chargeNumber, redisId)

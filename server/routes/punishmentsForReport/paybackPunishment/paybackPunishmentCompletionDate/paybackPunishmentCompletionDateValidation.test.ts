@@ -3,7 +3,7 @@ import { exampleFutureDate } from '../../punishmentBatch/duration/durationValida
 import validateForm from './paybackPunishmentCompletionDateValidation'
 
 describe('Completion Date Validations', () => {
-  const lastHearingDate = '01/10/2026'
+  const lastHearingDate = '2026-10-01'
   const firstCompletionDate = moment(lastHearingDate).add(1, 'days')
   const hearingDateText = moment(lastHearingDate).format('D MMMM YYYY')
   it.each([
