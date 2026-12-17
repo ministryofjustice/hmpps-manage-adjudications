@@ -57,6 +57,7 @@
               dataQa: 'toDate',
               maxDate: maxDate
           }) }}
+    {% if establishments | length %}
     <h3 class="govuk-heading-s">Establishment (current booking only)</h3>
     <div id="establishment-checkboxes">
       {{ govukCheckboxes({
@@ -72,6 +73,7 @@
           items: establishments
         }) }}
     </div>
+    {% endif %}
 
     <h3 class="govuk-heading-s govuk-!-margin-top-6">Punishments</h3>
     <div id="establishment-checkboxes">

@@ -12,4 +12,7 @@ export default class PrisonerSimpleResult {
 
   @Expose()
   assignedLivingUnitDesc?: string
+
+  @Expose()
+  agencyId?: string
 }

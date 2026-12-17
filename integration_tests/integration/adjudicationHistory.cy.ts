@@ -61,6 +61,48 @@ context('Adjudication history', () => {
     adjudicationHistoryPage.paginationResults().should('not.exist')
   })
 
+  it('should only offer the user’s own prisons in the filter for a high-profile prisoner held elsewhere', () => {
+    cy.task('stubGetPrisonerDetails', {
+      prisonerNumber: 'G6415GD',
+      response: testData.prisonerResultSummary({
+        offenderNo: 'G6415GD',
+        firstName: 'JOHN',
+        lastName: 'SMITH',
+        agencyId: 'LEI',
+      }),
+    })
+    cy.task('stubCheckHighProfilePrisoners', {
+      prisonerNumbersToCheck: ['G6415GD'],
+      highProfilePrisoners: ['G6415GD'],
+    })
+    cy.task('stubGetPrisonerAdjudicationHistory', {
+      bookingId: '123',
+      number: 0,
+      allContent: [
+        testData.reportedAdjudication({
+          chargeNumber: '1',
+          prisonerNumber: 'G6415GD',
+          dateTimeOfIncident: '2023-11-15T11:30:00',
+        }),
+      ],
+    })
+
+    cy.visit(adjudicationUrls.adjudicationHistory.urls.start('G6415GD'))
+    const adjudicationHistoryPage: AdjudicationHistoryPage = Page.verifyOnPage(AdjudicationHistoryPage)
+
+    adjudicationHistoryPage.establishmentFilters().should('have.length', 1).and('contain.text', 'Moorland (HMP & YOI)')
+    adjudicationHistoryPage.card().should('contain.text', 'Happened at: Moorland (HMP & YOI)')
+  })
+
+  it('should offer every prison in the filter for any other prisoner', () => {
+    cy.task('stubGetPrisonerAdjudicationHistory', { bookingId: '123', number: 0, allContent: [] })
+
+    cy.visit(adjudicationUrls.adjudicationHistory.urls.start('G6415GD'))
+    const adjudicationHistoryPage: AdjudicationHistoryPage = Page.verifyOnPage(AdjudicationHistoryPage)
+
+    adjudicationHistoryPage.establishmentFilters().should('have.length', 2).and('contain.text', 'Leeds (HMP)')
+  })
+
   it('should display the results correctly - no punishments present', () => {
     const manyReportedAdjudications: ReportedAdjudication[] = generateRange(1, 5, _ => {
       return testData.reportedAdjudication({

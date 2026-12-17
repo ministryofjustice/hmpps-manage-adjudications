@@ -32,6 +32,8 @@ generic-service:
     NOMIS_SYNC_PRISONER_MAPPING_API_URL: https://nomis-sync-prisoner-mapping-dev.hmpps.service.justice.gov.uk
     SUPPORT_URL: https://support-dev.hmpps.service.justice.gov.uk/
     PRISONER_SEARCH_API_URL: https://prisoner-search-dev.prison.service.justice.gov.uk
+    PERMISSIONS_API_URL: https://permissions-api-dev.hmpps.service.justice.gov.uk
+    HIGH_PROFILE_PRISONERS_ENABLED: "true"
     DATA_INSIGHTS_API_URL: https://adjudications-insights-api-dev.hmpps.service.justice.gov.uk
     ADJUDICATIONS_URL: http://hmpps-manage-adjudications
     GOTENBERG_API_URL: http://hmpps-manage-adjudications-gotenberg

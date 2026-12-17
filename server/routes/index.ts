@@ -131,6 +131,7 @@ export default function routes(
     chartApiService,
     createOnBehalfOfSessionService,
     permissionsService,
+    highProfilePrisonerService,
   }: Services,
 ): Router {
   router.use(
@@ -160,7 +161,7 @@ export default function routes(
   )
   router.use(adjudicationUrls.confirmedOnReport.root, confirmedOnReportRoutes({ reportedAdjudicationsService }))
   router.use(adjudicationUrls.taskList.root, taskListRoutes({ placeOnReportService }))
-  router.use('/prisoner', prisonerRoutes({ placeOnReportService, permissionsService }))
+  router.use('/prisoner', prisonerRoutes({ placeOnReportService, permissionsService, highProfilePrisonerService }))
   router.use(adjudicationUrls.searchForPrisoner.root, prisonerSearchRoutes({ userService }))
   router.use(adjudicationUrls.selectPrisoner.root, prisonerSelectRoutes({ prisonerSearchService, userService }))
   router.use(adjudicationUrls.selectAssociatedPrisoner.root, selectAssociatedPrisonerRoutes({ prisonerSearchService }))

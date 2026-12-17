@@ -28,6 +28,7 @@ import type { ApplicationInfo } from '../../applicationInfo'
 import ChartApiService from '../../services/chartApiService'
 import CreateOnBehalfOfSessionService from '../createOnBehalfOf/createOnBehalfOfSessionService'
 import FrontendComponentService from '../../services/frontendComponentService'
+import HighProfilePrisonerService from '../../services/highProfilePrisonerService'
 import { stubPermissionsService } from './mockPermissions'
 
 const testAppInfo: ApplicationInfo = {
@@ -155,6 +156,9 @@ export default function appWithAllRoutes(
       createOnBehalfOfSessionService: {} as CreateOnBehalfOfSessionService,
       frontendComponentService: {} as FrontendComponentService,
       permissionsService: stubPermissionsService(),
+      highProfilePrisonerService: {
+        isRestricted: async () => false,
+      } as unknown as HighProfilePrisonerService,
       auditService: {} as AuditService,
       ...overrides,
     }),

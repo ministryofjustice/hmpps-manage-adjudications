@@ -8,6 +8,7 @@ import nomisSyncPrisonerMappingApi from './integration_tests/mockApis/nomisSyncP
 import curiousApi from './integration_tests/mockApis/curiousApi'
 import auth from './integration_tests/mockApis/auth'
 import prisonerSearch from './integration_tests/mockApis/prisonerSearch'
+import permissionsApi from './integration_tests/mockApis/permissionsApi'
 import adjudications from './integration_tests/mockApis/adjudications'
 import tokenVerification from './integration_tests/mockApis/tokenVerification'
 import users from './integration_tests/mockApis/users'
@@ -68,6 +69,7 @@ export default defineConfig({
           return Promise.all([
             auth.stubSignIn(roles),
             auth.stubAuditSqs(),
+            permissionsApi.stubCheckHighProfilePrisoners(),
             adjudications.stubGetAgencyReportCounts({
               response: {
                 reviewTotal: 2,
@@ -89,6 +91,7 @@ export default defineConfig({
         stubSearch: prisonerSearch.stubSearch,
         stubSearchPrisonerDetails: prisonerSearch.stubSearchPrisonerDetails,
         stubGetPrisonerPermissionDetails: prisonerSearch.stubGetPrisonerPermissionDetails,
+        stubCheckHighProfilePrisoners: permissionsApi.stubCheckHighProfilePrisoners,
         stubAuthUser: users.stubAuthUser,
         stubUserOriginatingAgency: users.stubUserOriginatingAgency,
         stubGetUser: users.stubGetUser,
@@ -103,6 +106,7 @@ export default defineConfig({
         stubGotenbergPing: status => gotenberg.stubPing(status),
         stubManageUsersApiPing: status => users.stubPing(status),
         stubPrisonerSearchPing: status => prisonerSearch.stubPing(status),
+        stubPermissionsApiPing: status => permissionsApi.stubPing(status),
         stubPrisonApiPing: status => prisonApi.stubPing(status),
         stubPrisonRegisterApiPing: status => prisonRegisterApi.stubPrisonRegisterApiPing(status),
         stubLocationsInsidePrisonApiPing: status => locationsInsidePrisonApi.stubPing(status),

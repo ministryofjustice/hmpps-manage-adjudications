@@ -1,3 +1,4 @@
+import { RESTRICTED } from '../utils/utils'
 import { PunishmentDataWithSchedule } from './PunishmentResult'
 
 export type ConfirmedOnReportData = {
@@ -56,3 +57,10 @@ export type DIS7Data = {
   suspendedPunishmentsPresent: boolean
   rehabActivitiesPresent: boolean
 }
+
+/** The prisoner's current prison and cell, as printed on the DIS forms */
+export const getPrisonerLocationDescription = ({
+  prisonerAgencyName,
+  prisonerLivingUnitName,
+}: Pick<ConfirmedOnReportData, 'prisonerAgencyName' | 'prisonerLivingUnitName'>): string =>
+  prisonerAgencyName === RESTRICTED ? RESTRICTED : `${prisonerAgencyName} - ${prisonerLivingUnitName || 'Unknown'}`

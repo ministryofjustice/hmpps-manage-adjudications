@@ -103,6 +103,48 @@ context('Reports transferred out', () => {
       })
   })
 
+  it('should not show where a high-profile prisoner has moved to', () => {
+    cy.task('stubGetUserFromUsername', {
+      username: 'USER1',
+      response: testData.userFromUsername('USER1'),
+    })
+    cy.task('stubGetTransferredAdjudications', {
+      number: 0,
+      allContent: ['A1234AA', 'G6123VU'].map(prisonerNumber =>
+        testData.reportedAdjudication({
+          chargeNumber: prisonerNumber,
+          prisonerNumber,
+          dateTimeOfIncident: '2021-11-15T11:30:00',
+          status: ReportedAdjudicationStatus.UNSCHEDULED,
+        }),
+      ),
+      filter: {
+        status: transferredOutStatuses,
+        type: TransferredReportType.OUT,
+      },
+    })
+    cy.task('stubGetBatchPrisonerDetails', [
+      { offenderNo: 'A1234AA', firstName: 'HARRY', lastName: 'POTTER', agencyId: 'LEI' },
+      { offenderNo: 'G6123VU', firstName: 'JOHN', lastName: 'SMITH', agencyId: 'LEI' },
+    ])
+    cy.task('stubCheckHighProfilePrisoners', {
+      prisonerNumbersToCheck: ['A1234AA', 'G6123VU'],
+      highProfilePrisoners: ['G6123VU'],
+    })
+
+    cy.visit(adjudicationUrls.reportsTransferredOut.urls.start())
+    const transferredReportsPage: reportsTransferredOutPage = Page.verifyOnPage(reportsTransferredOutPage)
+    transferredReportsPage
+      .resultsTable()
+      .find('td')
+      .then($data => {
+        expect($data.get(2).innerText).to.contain('Potter, Harry - A1234AA')
+        expect($data.get(4).innerText).to.equal('LEICESTER (HMP)')
+        expect($data.get(8).innerText).to.contain('Smith, John - G6123VU')
+        expect($data.get(10).innerText).to.equal('Restricted')
+      })
+  })
+
   it('filtering should work', () => {
     cy.task('stubGetUserFromUsername', {
       username: 'USER1',
