@@ -5,13 +5,7 @@ import { Request, Response } from 'express'
 import { ParsedUrlQuery } from 'querystring'
 import { FormError } from '../../../../@types/template'
 import UserService from '../../../../services/userService'
-import {
-  apiDateToDatePicker,
-  formatTimestampToDate,
-  hasAnyRole,
-  momentDateToApi,
-  momentDateToDatePicker,
-} from '../../../../utils/utils'
+import { apiDateToDatePicker, formatTimestampToDate, hasAnyRole, momentDateToApi } from '../../../../utils/utils'
 import adjudicationUrls from '../../../../utils/urlGenerator'
 import PunishmentsService from '../../../../services/punishmentsService'
 import validateForm from './paybackPunishmentCompletionDateValidation'
