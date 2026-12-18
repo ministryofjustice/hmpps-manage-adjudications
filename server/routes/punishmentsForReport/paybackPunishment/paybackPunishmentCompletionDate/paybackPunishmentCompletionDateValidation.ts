@@ -1,18 +1,28 @@
+import moment from 'moment'
 import { FormError } from '../../../../@types/template'
+import { exampleFutureDate, parseDatePickerDate } from '../../punishmentBatch/duration/durationValidation'
 
 type PunishmentForm = {
-  endDate: string
+  endDate?: string
+  lastHearingDate?: string
 }
 
-const errors: { [key: string]: FormError } = {
-  MISSING_DATE: {
-    href: '#endDate',
-    text: 'Enter when the punishment must be completed by',
-  },
-}
+export default function validateForm({ endDate, lastHearingDate }: PunishmentForm): FormError | null {
+  const date = parseDatePickerDate(endDate)
+  const hearingDateText = lastHearingDate ? moment(lastHearingDate).format('D MMMM YYYY') : ''
 
-export default function validateForm({ endDate }: PunishmentForm): FormError | null {
-  if (!endDate) return errors.MISSING_DATE
+  if (!date) {
+    return {
+      href: '#endDate',
+      text: `Enter when the punishment must be completed by, for example, ${exampleFutureDate('', 30)}`,
+    }
+  }
+  if (lastHearingDate && !date.isAfter(lastHearingDate, 'day')) {
+    return {
+      href: '#endDate',
+      text: `Completion date must be after the last day of the hearing, ${hearingDateText}`,
+    }
+  }
 
   return null
 }
