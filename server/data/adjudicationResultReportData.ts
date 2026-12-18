@@ -1,4 +1,4 @@
-import { DIS7Data } from './ConfirmedOnReportData'
+import { DIS7Data, getPrisonerLocationDescription } from './ConfirmedOnReportData'
 import { convertToTitleCase, formatTimestampTo } from '../utils/utils'
 import { PunishmentDataWithSchedule } from './PunishmentResult'
 
@@ -50,7 +50,7 @@ export default class adjudicationResultReportData {
     this.chargeNumber = chargeNumber
     this.prisonerDisplayName = convertToTitleCase(`${data.prisonerLastName}, ${data.prisonerFirstName}`)
     this.prisonerNumber = data.prisonerNumber
-    this.prisonerLocationDescription = `${data.prisonerAgencyName} - ${data.prisonerLivingUnitName || 'Unknown'}`
+    this.prisonerLocationDescription = getPrisonerLocationDescription(data)
     this.reportedDate = formatTimestampTo(data.createdDateTime, 'D MMMM YYYY')
     this.adjudicatorType = data.adjudicatorType
     this.ccPunishmentAwarded = data.ccPunishmentAwarded

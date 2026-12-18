@@ -48,6 +48,9 @@ export const convertNameForPlaceholder = (name: string, prisonerView: boolean): 
   return formattedName
 }
 
+/** Shown in place of the location, prison or cell of a prisoner whose whereabouts the user may not see */
+export const RESTRICTED = 'Restricted'
+
 export const formatLocation = (locationName: string): string => {
   if (!locationName) return 'Unknown'
   if (locationName.includes('CSWAP')) return 'No cell allocated'

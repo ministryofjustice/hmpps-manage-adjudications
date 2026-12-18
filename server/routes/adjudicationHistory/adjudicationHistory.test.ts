@@ -51,6 +51,10 @@ beforeEach(() => {
     },
   ])
 
+  reportedAdjudicationsService.getEstablishmentsForHistoryFilter.mockImplementation(
+    async (_, establishments) => establishments,
+  )
+
   const adjudicationOne = testData.reportedAdjudication({
     chargeNumber: 'MDI-100001',
     prisonerNumber: 'G7234VB',
@@ -97,6 +101,30 @@ describe('GET /adjudication-history', () => {
         expect(response.text).toContain('MDI-100000')
         expect(response.text).toContain('Awaiting review')
         expect(response.text).toContain('Date of discovery: 20/11/2021 - 13:30')
+        expect(response.text).toContain('Happened at: Moorland (HMP)')
+      })
+  })
+
+  it('should offer every establishment in the filter', () => {
+    return request(app)
+      .get(adjudicationUrls.adjudicationHistory.urls.start('G7234VB'))
+      .expect(response => {
+        expect(response.text).toContain('Establishment (current booking only)')
+        expect(response.text).toContain('Altcourse (HMP)')
+        expect(response.text).toContain('Brinsford (HMP)')
+      })
+  })
+
+  it('should leave restricted establishments out of the filter but still show the history', () => {
+    reportedAdjudicationsService.getEstablishmentsForHistoryFilter.mockResolvedValue([])
+
+    return request(app)
+      .get(adjudicationUrls.adjudicationHistory.urls.start('G7234VB'))
+      .expect(response => {
+        expect(response.text).not.toContain('Establishment (current booking only)')
+        expect(response.text).not.toContain('Altcourse (HMP)')
+        expect(response.text).not.toContain('Brinsford (HMP)')
+        expect(response.text).toContain('MDI-100001')
         expect(response.text).toContain('Happened at: Moorland (HMP)')
       })
   })

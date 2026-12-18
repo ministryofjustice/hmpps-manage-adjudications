@@ -15,6 +15,8 @@ export interface User {
   userId?: string
   userUuid?: string
   meta?: ActiveCaseLoad
+  /** Set by mapUserForPrisonPermissions */
+  caseLoads?: PrisonCaseLoad[]
 }
 
 export interface UserRole {

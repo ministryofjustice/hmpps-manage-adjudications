@@ -49,6 +49,10 @@ const auditConfig = (): AuditClientConfig => {
   }
 }
 
+// Hides the location, prison and photo of high-profile prisoners outside the user's caseloads (IR-2247).
+// Needs the Permissions API and ROLE_PERMISSIONS_API__HIGH_PROFILE_PRISONERS__RO on the system client.
+const highProfilePrisonersEnabled = get('HIGH_PROFILE_PRISONERS_ENABLED', 'false') === 'true'
+
 export default {
   productId: 'DPS001',
   buildNumber: get('BUILD_NUMBER', '1_0_0', requiredInProduction),
@@ -187,6 +191,19 @@ export default {
       agent: new AgentConfig(),
       enabled: get('TOKEN_VERIFICATION_ENABLED', 'false') === 'true',
     },
+    permissions: {
+      url: get(
+        'PERMISSIONS_API_URL',
+        'http://localhost:8084',
+        highProfilePrisonersEnabled ? requiredInProduction : { requireInProduction: false },
+      ),
+      healthPath: '/health/ping',
+      timeout: {
+        response: Number(get('PERMISSIONS_API_TIMEOUT_RESPONSE', 10000)),
+        deadline: Number(get('PERMISSIONS_API_TIMEOUT_DEADLINE', 10000)),
+      },
+      agent: new AgentConfig(),
+    },
     frontendComponents: {
       url: get('FRONTEND_COMPONENT_API_URL', 'http://localhost:8082', requiredInProduction),
       healthPath: '/health',
@@ -210,4 +227,7 @@ export default {
   maintenanceModeFlag: get('MAINTENANCE_MODE', false, requiredInProduction),
   environmentName: get('ENVIRONMENT_NAME', ''),
   offenceVersion: get('OFFENCE_VERSION', 1, requiredInProduction),
+  features: {
+    highProfilePrisonersEnabled,
+  },
 }

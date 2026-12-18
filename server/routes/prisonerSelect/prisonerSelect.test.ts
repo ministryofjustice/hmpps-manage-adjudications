@@ -7,7 +7,7 @@ import TestData from '../testutils/testData'
 
 jest.mock('../../services/prisonerSearchService')
 
-const prisonerSearchService = new PrisonerSearchService(null) as jest.Mocked<PrisonerSearchService>
+const prisonerSearchService = new PrisonerSearchService(null, null) as jest.Mocked<PrisonerSearchService>
 
 let app: Express
 

@@ -91,6 +91,30 @@ context('Incident details', () => {
     })
     cy.signIn()
   })
+  it('should not show the location of a high-profile prisoner in a prison outside the user’s caseloads', () => {
+    cy.task('stubGetPrisonerDetails', {
+      prisonerNumber: 'G6415GD',
+      response: testData.prisonerResultSummary({
+        offenderNo: 'G6415GD',
+        firstName: 'JOHN',
+        lastName: 'SMITH',
+        agencyId: 'LEI',
+      }),
+    })
+    cy.task('stubCheckHighProfilePrisoners', {
+      prisonerNumbersToCheck: ['G6415GD'],
+      highProfilePrisoners: ['G6415GD'],
+    })
+
+    cy.visit(adjudicationUrls.incidentDetails.urls.start('G6415GD'))
+    const incidentDetailsPage: IncidentDetails = Page.verifyOnPage(IncidentDetails)
+
+    cy.get('[data-qa="playback-offender-name"]').should('contain', 'Smith, John')
+    cy.get('[data-qa="playback-offender-prn"]').should('contain', 'G6415GD')
+    cy.get('[data-qa="playback-offender-location"]').should('contain', 'Restricted').and('not.contain', '1-2-015')
+    incidentDetailsPage.submitButton().should('exist')
+  })
+
   it('should contain the required page elements', () => {
     cy.visit(adjudicationUrls.incidentDetails.urls.start('G6415GD'))
     const incidentDetailsPage: IncidentDetails = Page.verifyOnPage(IncidentDetails)

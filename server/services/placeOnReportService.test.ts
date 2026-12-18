@@ -7,6 +7,7 @@ import { PrisonerGender } from '../data/DraftAdjudicationResult'
 import TestData from '../routes/testutils/testData'
 import HmppsManageUsersClient, { User } from '../data/hmppsManageUsersClient'
 import LocationService from './locationService'
+import HighProfilePrisonerService from './highProfilePrisonerService'
 
 const testData = new TestData()
 
@@ -25,6 +26,7 @@ const getAgency = jest.fn()
 const saveYouthOffenderStatus = jest.fn()
 
 jest.mock('./locationService')
+jest.mock('./highProfilePrisonerService')
 jest.mock('../data/hmppsAuthClient')
 jest.mock('../data/hmppsManageUsersClient')
 jest.mock('../data/prisonApiClient', () => {
@@ -51,6 +53,7 @@ jest.mock('../data/manageAdjudicationsSystemTokensClient', () => {
 const hmppsAuthClient = new HmppsAuthClient(null) as jest.Mocked<HmppsAuthClient>
 const hmppsManageUsersClient = new HmppsManageUsersClient() as jest.Mocked<HmppsManageUsersClient>
 const locationService = new LocationService(null) as jest.Mocked<LocationService>
+const highProfilePrisonerService = new HighProfilePrisonerService(null) as jest.Mocked<HighProfilePrisonerService>
 const token = 'some token'
 
 describe('placeOnReportService', () => {
@@ -69,8 +72,14 @@ describe('placeOnReportService', () => {
 
   beforeEach(() => {
     hmppsAuthClient.getSystemClientToken.mockResolvedValue(token)
+    highProfilePrisonerService.isRestricted.mockResolvedValue(false)
 
-    service = new PlaceOnReportService(hmppsAuthClient, hmppsManageUsersClient, locationService)
+    service = new PlaceOnReportService(
+      hmppsAuthClient,
+      hmppsManageUsersClient,
+      locationService,
+      highProfilePrisonerService,
+    )
   })
 
   afterEach(() => {
@@ -369,6 +378,31 @@ describe('placeOnReportService', () => {
       )
       expect(PrisonApiClient).toHaveBeenCalledWith(token)
       expect(getPrisonerDetails).toHaveBeenCalledWith('A1234AA')
+    })
+    it('hides the location of a restricted prisoner, keeping their name and number', async () => {
+      getPrisonerDetails.mockResolvedValue(
+        testData.prisonerResultSummary({
+          offenderNo: 'A1234AA',
+          firstName: 'John',
+          lastName: 'Smith',
+          agencyId: 'BXI',
+        }),
+      )
+      highProfilePrisonerService.isRestricted.mockResolvedValue(true)
+
+      const result = await service.getPrisonerDetails('A1234AA', user)
+
+      expect(highProfilePrisonerService.isRestricted).toHaveBeenCalledWith(
+        { prisonerNumber: 'A1234AA', prisonId: 'BXI' },
+        user,
+      )
+      expect(result).toEqual(
+        expect.objectContaining({
+          displayName: 'Smith, John',
+          prisonerNumber: 'A1234AA',
+          currentLocation: 'Restricted',
+        }),
+      )
     })
     it('displays correct location when the prisoner is in CSWAP', async () => {
       getPrisonerDetails.mockResolvedValue(
