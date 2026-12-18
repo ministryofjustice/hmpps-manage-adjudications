@@ -25,7 +25,7 @@ context('Incident details (edit) - statement incomplete', () => {
         draftAdjudication: testData.draftAdjudication({
           id: 34,
           dateTimeOfIncident: '2021-11-03T13:10:00',
-          locationId: 25538,
+          locationUuid: 'location-1',
           prisonerNumber: 'G6415GD',
           incidentRole: {
             associatedPrisonersNumber: 'T3356FU',
@@ -40,7 +40,7 @@ context('Incident details (edit) - statement incomplete', () => {
         draftAdjudication: testData.draftAdjudication({
           id: 34,
           dateTimeOfIncident: '2021-11-03T11:09:42',
-          locationId: 25538,
+          locationUuid: 'location-1',
           prisonerNumber: 'G6415GD',
           incidentRole: {
             roleCode: '25a',
@@ -53,27 +53,6 @@ context('Incident details (edit) - statement incomplete', () => {
       response: testData.residentialLocationsFromLocationsApi(),
     })
 
-    cy.task('stubGetDpsLocationId', {})
-
-    cy.task('stubGetNomisLocationId', {})
-
-    cy.task('stubGetDpsLocationId', {})
-
-    cy.task('stubGetNomisLocationId', {
-      dpsLocationId: 'location-2',
-      response: {
-        nomisLocationId: 25538,
-        dpsLocationId: 'location-2',
-      },
-    })
-
-    cy.task('stubGetDpsLocationId', {
-      nomisLocationId: 27029,
-      response: {
-        nomisLocationId: 27029,
-        dpsLocationId: 'location-1',
-      },
-    })
     cy.task('stubGetUserFromUsername', {
       username: 'USER1',
       response: testData.userFromUsername(),
@@ -210,7 +189,7 @@ context('Incident details (edit) - statement incomplete', () => {
             id: 34,
             dateTimeOfIncident: '2021-11-03T13:10:00',
             prisonerNumber: 'G6415GD',
-            locationId: 25538,
+            locationUuid: 'location-1',
             incidentRole: {
               associatedPrisonersNumber: 'T3356FU',
               roleCode: '25b',
@@ -358,7 +337,7 @@ context('Incident details (edit) - statement incomplete', () => {
             id: 34,
             dateTimeOfIncident: '2021-11-03T13:10:00',
             dateTimeOfDiscovery: '2021-11-04T13:10:00',
-            locationId: 27029,
+            locationUuid: 'location-1',
             prisonerNumber: 'G6415GD',
           }),
         },

@@ -1,5 +1,5 @@
 export type PrisonLocation = {
-  locationId: number // TODO: MAP-2114: remove at a later date
+  locationId: number
   locationUuid: string
   locationPrefix: string
   userDescription: string
@@ -7,7 +7,7 @@ export type PrisonLocation = {
 
 export type AgencyId = string
 
-export type LocationId = number // TODO: MAP-2114: remove at a later date
+export type LocationId = number
 
 export type LocationUuid = string
 
@@ -20,7 +20,7 @@ export interface Agency {
 }
 
 export type Location = {
-  locationId: number // TODO: MAP-2114: remove at a later date
+  locationId: number
   locationUuid: string
   locationPrefix: string
   userDescription: string
@@ -28,7 +28,6 @@ export type Location = {
 }
 
 export type IncidentLocation = {
-  locationId: string // TODO: MAP-2114: remove at a later date
   locationUuid: string
   locationPrefix: string
   userDescription: string
@@ -41,9 +40,4 @@ export type LocationsApiLocation = {
   localName: string
   pathHierarchy?: string
   key: string
-}
-
-export type NomisSyncMapLocation = {
-  nomisLocationId?: number
-  dpsLocationId?: string
 }

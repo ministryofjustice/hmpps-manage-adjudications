@@ -29,7 +29,6 @@ beforeEach(() => {
     chargeNumber: '2',
     prisonerNumber: 'G6123VU',
     dateTimeOfIncident: '2021-11-15T11:45:00',
-    locationId: 27187,
     otherData: {
       friendlyName: 'John Smith',
       displayName: 'Smith, John',
@@ -41,7 +40,6 @@ beforeEach(() => {
     chargeNumber: '1',
     prisonerNumber: 'G6174VU',
     dateTimeOfIncident: '2021-11-15T11:30:00',
-    locationId: 27187,
     otherData: {
       displayName: 'Moriarty, James',
       friendlyName: 'James Moriarty',

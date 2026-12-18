@@ -127,7 +127,6 @@ context('Incident Statement', () => {
             id: 3456,
             prisonerNumber: 'G6415GD',
             dateTimeOfIncident: '2021-11-03T11:09:42',
-            locationId: 234,
             incidentStatement: null,
             offenceDetails: null,
           }),
@@ -141,7 +140,6 @@ context('Incident Statement', () => {
             id: 3456,
             prisonerNumber: 'G6415GD',
             dateTimeOfIncident: '2021-11-03T11:09:42',
-            locationId: 234,
             offenceDetails: null,
             incidentStatement: {
               statement: 'This is my statement',

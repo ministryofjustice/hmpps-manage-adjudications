@@ -172,7 +172,6 @@ context('Reports transferred out', () => {
             testData.singleHearing({
               dateTimeOfHearing: '2030-01-04T09:00:00',
               id: 987,
-              locationId: 2,
             }),
           ],
         }),

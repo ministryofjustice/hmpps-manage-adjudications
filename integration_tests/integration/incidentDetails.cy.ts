@@ -23,7 +23,6 @@ context('Incident details', () => {
       draftAdjudication: testData.draftAdjudication({
         id: 3456,
         dateTimeOfIncident: '2021-11-03T11:09:42',
-        locationId: 25538,
         prisonerNumber: 'G6415GD',
         incidentRole: {
           associatedPrisonersNumber: 'T3356FU',
@@ -36,7 +35,6 @@ context('Incident details', () => {
       draftAdjudication: testData.draftAdjudication({
         id: 3456,
         dateTimeOfIncident: '2021-11-03T11:09:42',
-        locationId: 25538,
         prisonerNumber: 'G6415GD',
         incidentRole: {
           associatedPrisonersNumber: 'T3356FU',
@@ -49,15 +47,6 @@ context('Incident details', () => {
       response: testData.residentialLocationsFromLocationsApi(),
     })
 
-    cy.task('stubGetNomisLocationId', {})
-
-    cy.task('stubGetNomisLocationId', {
-      dpsLocationId: 'location-2',
-      response: {
-        nomisLocationId: 25538,
-        dpsLocationId: 'location-2',
-      },
-    })
     cy.task('stubGetUserFromUsername', {
       username: 'USER1',
       response: testData.userFromUsername(),

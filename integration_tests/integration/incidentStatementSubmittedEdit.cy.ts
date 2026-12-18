@@ -25,7 +25,6 @@ context('Incident Statement', () => {
           id: 3456,
           chargeNumber: '1524493',
           prisonerNumber: 'G6415GD',
-          locationId: 197682,
           dateTimeOfIncident: '2021-12-09T10:30:00',
           incidentStatement: {
             statement: 'This is the statement',
@@ -42,7 +41,6 @@ context('Incident Statement', () => {
           id: 3456,
           chargeNumber: '1524493',
           prisonerNumber: 'G6415GD',
-          locationId: 197682,
           dateTimeOfIncident: '2021-12-09T10:30:00',
           incidentStatement: {
             statement: 'The prisoner was badly behaved today.',

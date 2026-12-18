@@ -58,8 +58,7 @@ beforeEach(() => {
 
   locationService.getIncidentLocations.mockResolvedValue([
     {
-      locationId: 'location-6',
-      locationUuid: '0194ac90-2def-7c63-9f46-b3ccc911fdff',
+      locationUuid: 'location-1',
       locationPrefix: 'OC',
       userDescription: 'Rivendell',
       agencyId: 'NMI',

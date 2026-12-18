@@ -61,8 +61,6 @@ context('Create on behalf of', () => {
       response: testData.residentialLocationsFromLocationsApi(),
     })
 
-    cy.task('stubGetDpsLocationId', {})
-
     cy.task('stubGetUserFromUsername', {
       username: 'USER1',
       response: testData.userFromUsername(),
@@ -75,7 +73,7 @@ context('Create on behalf of', () => {
           prisonerNumber: 'G6415GD',
           dateTimeOfIncident: '2021-11-03T11:09:42',
           dateTimeOfDiscovery: '2021-11-06T11:09:42',
-          locationId: 25538,
+          locationUuid: 'location-1',
           incidentStatement: {
             statement: 'This is my statement',
             completed: true,
@@ -170,7 +168,7 @@ context('Create on behalf of', () => {
           prisonerNumber: 'G6415GD',
           dateTimeOfIncident: '2021-11-03T11:09:42',
           dateTimeOfDiscovery: '2021-11-06T11:09:42',
-          locationId: 25538,
+          locationUuid: 'location-1',
           incidentStatement: {
             statement: 'This is my statement',
             completed: true,

@@ -80,7 +80,6 @@ context('e2e tests to create and edit punishments and schedules with redis', () 
             punishments: [],
             chargeNumber: '100',
             prisonerNumber: 'G6415GD',
-            locationId: 25538,
             offenceDetails: { offenceCode: 1001 },
             hearings: [
               testData.singleHearing({
@@ -100,7 +99,6 @@ context('e2e tests to create and edit punishments and schedules with redis', () 
             punishments: [],
             chargeNumber: '101',
             prisonerNumber: 'G6415GD',
-            locationId: 25538,
             hearings: [
               testData.singleHearing({
                 dateTimeOfHearing: '2024-11-23T17:00:00',
@@ -142,7 +140,6 @@ context('e2e tests to create and edit punishments and schedules with redis', () 
             ],
             chargeNumber: '105',
             prisonerNumber: 'G6415GD',
-            locationId: 25538,
             hearings: [
               testData.singleHearing({
                 dateTimeOfHearing: '2024-11-23T17:00:00',

@@ -47,7 +47,6 @@ const offenceRule: OffenceRule = {
 const reportedAdjudication: ReportedAdjudication = testData.reportedAdjudication({
   chargeNumber: '1524493',
   prisonerNumber: 'G6415GD',
-  locationId: 197682,
   dateTimeOfIncident: '2021-12-09T10:30:00',
   offenceDetails: { offenceCode: 1, offenceRule },
   status: ReportedAdjudicationStatus.SCHEDULED,
@@ -175,7 +174,6 @@ describe('GET /all-completed-reports', () => {
     const reportedAdjudicationWithoutHearing = testData.reportedAdjudication({
       chargeNumber: '1524493',
       prisonerNumber: 'G6415GD',
-      locationId: 197682,
       dateTimeOfIncident: '2021-12-09T10:30:00',
       offenceDetails: { offenceCode: 1, offenceRule },
     })

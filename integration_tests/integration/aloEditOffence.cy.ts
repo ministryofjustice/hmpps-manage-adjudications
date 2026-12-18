@@ -16,7 +16,7 @@ const originalDraftTestOne = {
     chargeNumber: '12345',
     prisonerNumber: 'G6415GD',
     dateTimeOfIncident: '2021-11-03T13:10:00',
-    locationId: 25538,
+    locationUuid: 'location-1',
     incidentRole: {
       associatedPrisonersNumber: 'T3356FU',
       roleCode: '25c',
@@ -42,7 +42,7 @@ const originalDraftTestTwo = {
     chargeNumber: '1526196',
     prisonerNumber: 'G6415GD',
     dateTimeOfIncident: '2023-10-25T16:00:00',
-    locationId: 25538,
+    locationUuid: 'location-1',
     isYouthOffender: true,
     incidentRole: {},
     offenceDetails: {
@@ -60,7 +60,7 @@ const reportedAdjudicationTestOne = testData.reportedAdjudication({
   chargeNumber: '12345',
   prisonerNumber: 'G6415GD',
   dateTimeOfIncident: '2021-11-03T13:10:00',
-  locationId: 25538,
+  locationUuid: 'location-1',
   incidentRole: {},
   offenceDetails: {
     offenceCode: 1021,
@@ -77,7 +77,7 @@ const reportedAdjudicationTestTwo = testData.reportedAdjudication({
   chargeNumber: '1526196',
   prisonerNumber: 'G6415GD',
   dateTimeOfIncident: '2023-10-25T16:00:00',
-  locationId: 25538,
+  locationUuid: 'location-1',
   isYouthOffender: true,
   incidentRole: {},
   offenceDetails: {
@@ -136,8 +136,6 @@ context('Adult', () => {
       response: testData.userFromUsername(),
     })
     cy.task('stubGetLocation', {})
-
-    cy.task('stubGetDpsLocationId', {})
 
     // Prisoner
     cy.task('stubGetPrisonerDetails', {
@@ -322,8 +320,6 @@ context('YOI', () => {
     })
 
     cy.task('stubGetLocation', {})
-
-    cy.task('stubGetDpsLocationId', {})
 
     // Prisoner
     cy.task('stubGetPrisonerDetails', {

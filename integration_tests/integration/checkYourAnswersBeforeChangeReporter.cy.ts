@@ -12,7 +12,7 @@ const completeDraftAdjudicationResponse = (isYouthOffender: boolean) => {
       chargeNumber: '234',
       prisonerNumber: 'G6415GD',
       dateTimeOfIncident: '2021-11-03T11:09:42',
-      locationId: 234,
+      locationUuid: 'location-1',
       incidentStatement: {
         statement: 'This is my statement',
         completed: true,
@@ -102,14 +102,6 @@ context('Check Your Answers Before Changing Reporter', () => {
           localName: 'Workshop 19 - Braille',
         },
       ],
-    })
-
-    cy.task('stubGetDpsLocationId', {
-      nomisLocationId: 234,
-      response: {
-        nomisLocationId: 234,
-        dpsLocationId: 'location-1',
-      },
     })
 
     cy.task('stubGetUserFromUsername', {

@@ -9,7 +9,6 @@ const testData = new TestData()
 const historyWithCompleteAndDismissedFinding = [
   {
     hearing: testData.singleHearing({
-      locationId: 234,
       dateTimeOfHearing: '2030-01-07T11:00:00',
       outcome: testData.hearingOutcome({
         code: HearingOutcomeCode.COMPLETE,
@@ -50,14 +49,6 @@ context('What is the reason for this finding?', () => {
         firstName: 'JOHN',
         lastName: 'SMITH',
       }),
-    })
-    cy.task('stubGetLocation', {
-      locationId: 234,
-      response: {
-        locationId: 234,
-        agencyId: 'MDI',
-        userDescription: 'Adj 2',
-      },
     })
     cy.task('stubGetReportedAdjudication', {
       id: 100,

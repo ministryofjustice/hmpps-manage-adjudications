@@ -87,14 +87,11 @@ describe('GET reschedule a hearing', () => {
 })
 describe('POST edit existing hearing', () => {
   it('should successfully submit a hearing when all details provided - GOV', () => {
-    locationService.getCorrespondingNomisLocationId.mockResolvedValue(27008)
-
     return request(app)
       .post(adjudicationUrls.scheduleHearing.urls.edit('1524494', 101))
       .send({
         hearingDate: { date: '04/11/2045', time: { hour: '10', minute: '00' } },
-        locationId: '0194ac90-2def-7c63-9f46-b3ccc911fdff',
-        locationUuid: '0194ac90-2def-7c63-9f46-b3ccc911fdff',
+        locationUuid: 'location-1',
         hearingType: 'GOV',
       })
       .expect(302)
@@ -103,8 +100,7 @@ describe('POST edit existing hearing', () => {
         expect(reportedAdjudicationsService.rescheduleHearing).toHaveBeenCalledTimes(1)
         expect(reportedAdjudicationsService.rescheduleHearing).toHaveBeenCalledWith(
           '1524494',
-          27008,
-          '0194ac90-2def-7c63-9f46-b3ccc911fdff',
+          'location-1',
           '2045-11-04T10:00',
           OicHearingType.GOV_ADULT as string,
           expect.anything(),
@@ -113,14 +109,11 @@ describe('POST edit existing hearing', () => {
       })
   })
   it('should successfully submit a hearing when all details provided - IND_ADJ', () => {
-    locationService.getCorrespondingNomisLocationId.mockResolvedValue(27008)
-
     return request(app)
       .post(adjudicationUrls.scheduleHearing.urls.edit('1524494', 101))
       .send({
         hearingDate: { date: '04/11/2045', time: { hour: '10', minute: '00' } },
-        locationId: '0194ac90-2def-7c63-9f46-b3ccc911fdff',
-        locationUuid: '0194ac90-2def-7c63-9f46-b3ccc911fdff',
+        locationUuid: 'location-1',
         hearingType: 'IND_ADJ',
       })
       .expect(302)
@@ -129,8 +122,7 @@ describe('POST edit existing hearing', () => {
         expect(reportedAdjudicationsService.rescheduleHearing).toHaveBeenCalledTimes(1)
         expect(reportedAdjudicationsService.rescheduleHearing).toHaveBeenCalledWith(
           '1524494',
-          27008,
-          '0194ac90-2def-7c63-9f46-b3ccc911fdff',
+          'location-1',
           '2045-11-04T10:00',
           OicHearingType.INAD_ADULT as string,
           expect.anything(),
@@ -144,7 +136,7 @@ describe('POST edit existing hearing', () => {
       .post(adjudicationUrls.scheduleHearing.urls.edit('1524494', 101))
       .send({
         hearingDate: { date: '04/11/2045', time: { hour: '10', minute: '00' } },
-        locationId: 27008,
+        locationUuid: 'location-1',
         hearingType: 'GOV',
       })
       .expect('Content-Type', /html/)

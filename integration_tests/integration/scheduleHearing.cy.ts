@@ -44,8 +44,6 @@ context('Schedule a hearing page', () => {
       response: testData.residentialLocationsFromLocationsApi(),
     })
 
-    cy.task('stubGetNomisLocationId', {})
-
     cy.task('stubGetReportedAdjudication', {
       id: 1524494,
       response: reportedAdjudicationResponse('1524494', singleHearing),

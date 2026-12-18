@@ -15,7 +15,7 @@ export default class IncidentDetailsPage extends Page {
 
   timeInputMinutes = (): PageElement => cy.get('[data-qa="incident-date-minutes"]')
 
-  locationSelector = (): PageElement => cy.get('#locationId')
+  locationSelector = (): PageElement => cy.get('#locationUuid')
 
   submitButton = (): PageElement => cy.get('[data-qa="incident-details-submit"]')
 

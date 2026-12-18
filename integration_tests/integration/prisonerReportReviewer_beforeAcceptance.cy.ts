@@ -26,7 +26,7 @@ const reportedAdjudicationResponse = ({
     prisonerNumber: 'G6415GD',
     dateTimeOfIncident: '2021-12-09T10:30:00',
     status,
-    locationId: 25538,
+    locationUuid: 'location-1',
     incidentStatement: {
       statement: 'TESTING',
       completed: true,
@@ -65,7 +65,7 @@ const draftAdjudication = (reportedAdj: ReportedAdjudicationResult, id: number) 
   return {
     draftAdjudication: testData.draftAdjudication({
       id,
-      locationId: 25538,
+      locationUuid: 'location-1',
       dateTimeOfIncident: '2021-12-09T10:30:00',
       dateTimeOfDiscovery: '2021-12-10T09:40:00',
       ...reportedAdjudication,
@@ -155,8 +155,6 @@ context('Prisoner report - reviewer view', () => {
       response: draftAdjudication(returnedReport, 2),
     })
     cy.task('stubGetLocation', {})
-
-    cy.task('stubGetDpsLocationId', {})
 
     cy.task('stubGetDraftAdjudication', {
       id: 1,

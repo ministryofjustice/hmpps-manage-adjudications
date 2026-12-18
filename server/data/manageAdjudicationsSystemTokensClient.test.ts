@@ -85,7 +85,6 @@ describe('manageAdjudicationsSystemTokensClient', () => {
           id: 1,
           prisonerNumber: 'G2996UX',
           dateTimeOfIncident: '2021-10-28T15:40:25.884',
-          locationId: 2,
           incidentRole: {
             roleCode: '25b',
             associatedPrisonersNumber: 'B2345BB',
@@ -93,8 +92,7 @@ describe('manageAdjudicationsSystemTokensClient', () => {
         }),
       }
       const details = {
-        locationId: 2,
-        locationUuid: '0194ac90-2def-7c63-9f46-b3ccc911fdff',
+        locationUuid: 'location-1',
         agencyId: 'MDI',
         dateTimeOfIncident: '2021-10-28T15:40:25.884',
         incidentRole: {
@@ -116,7 +114,7 @@ describe('manageAdjudicationsSystemTokensClient', () => {
       expect(response).toEqual(result)
       expect(response.draftAdjudication.prisonerNumber).toEqual('G2996UX')
       expect(response.draftAdjudication.incidentDetails.dateTimeOfIncident).toEqual('2021-10-28T15:40:25.884')
-      expect(response.draftAdjudication.incidentDetails.locationId).toEqual(2)
+      expect(response.draftAdjudication.incidentDetails.locationUuid).toEqual('location-1')
       expect(response.draftAdjudication.incidentRole.roleCode).toEqual('25b')
       expect(response.draftAdjudication.incidentRole.associatedPrisonersNumber).toEqual('B2345BB')
     })
@@ -128,7 +126,6 @@ describe('manageAdjudicationsSystemTokensClient', () => {
         draftAdjudication: testData.draftAdjudication({
           id: 4,
           prisonerNumber: 'A12345',
-          locationId: 2,
           incidentStatement: {
             statement: 'test',
           },
@@ -222,8 +219,7 @@ describe('manageAdjudicationsSystemTokensClient', () => {
 
     const editedDetails = {
       dateTimeOfIncident: '2021-11-04T09:21:00.00',
-      locationId: 23424,
-      locationUuid: '0194ac90-2def-7c63-9f46-b3ccc911fdff',
+      locationUuid: 'location-1',
       incidentRole: {
         roleCode: '25b',
         associatedPrisonersNumber: 'B2345BB',
@@ -289,7 +285,6 @@ describe('manageAdjudicationsSystemTokensClient', () => {
           id: 177,
           prisonerNumber: 'A7820DY',
           dateTimeOfIncident: '2021-12-01T09:40:00',
-          locationId: 26142,
           incidentRole: {
             roleCode: '25b',
             associatedPrisonersNumber: 'B2345BB',
@@ -311,7 +306,7 @@ describe('manageAdjudicationsSystemTokensClient', () => {
       expect(response).toEqual(result)
       expect(response.draftAdjudication.prisonerNumber).toEqual('A7820DY')
       expect(response.draftAdjudication.incidentDetails.dateTimeOfIncident).toEqual('2021-12-01T09:40:00')
-      expect(response.draftAdjudication.incidentDetails.locationId).toEqual(26142)
+      expect(response.draftAdjudication.incidentDetails.locationUuid).toEqual('location-1')
       expect(response.draftAdjudication.incidentRole.roleCode).toEqual('25b')
       expect(response.draftAdjudication.incidentRole.associatedPrisonersNumber).toEqual('B2345BB')
       expect(response.draftAdjudication.incidentStatement.statement).toEqual('TESTING')

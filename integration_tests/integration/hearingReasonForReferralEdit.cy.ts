@@ -27,7 +27,6 @@ context('What is the reason for the referral?', () => {
               hearing: testData.singleHearing({
                 dateTimeOfHearing: '2023-01-23T17:00:00',
                 id: 1,
-                locationId: 775,
                 outcome: testData.hearingOutcome({ optionalItems: { details: 'A reason for referral' } }),
               }),
             },
@@ -47,7 +46,6 @@ context('What is the reason for the referral?', () => {
             testData.singleHearing({
               dateTimeOfHearing: '2023-01-23T17:00:00',
               id: 1,
-              locationId: 775,
               outcome: testData.hearingOutcome({ optionalItems: { details: 'A reason for referral - altered' } }),
             }),
           ],

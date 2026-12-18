@@ -70,8 +70,7 @@ describe('POST /incident-details', () => {
       .send({
         incidentDate: { date: '27/10/2021', time: { hour: '13', minute: '30' } },
         discoveryDate: { date: '27/10/2021', time: { hour: '13', minute: '30' } },
-        locationId: 2,
-        locationUuid: '0194ac90-2def-7c63-9f46-b3ccc911fdff',
+        locationUuid: 'location-1',
         currentRadioSelected: 'incited',
         incitedInput: 'G2678PF',
         discoveryRadioSelected: 'Yes',
@@ -84,8 +83,7 @@ describe('POST /incident-details', () => {
       .post(`${adjudicationUrls.incidentDetails.urls.start('G6415GD')}?selectedPerson=G2678PF`)
       .send({
         incidentDate: { date: '27/10/2021', time: { hour: '66', minute: '30' } },
-        locationId: 2,
-        locationUuid: '0194ac90-2def-7c63-9f46-b3ccc911fdff',
+        locationUuid: 'location-1',
         discoveryRadioSelected: 'Yes',
       })
       .expect('Content-Type', /html/)
@@ -101,8 +99,7 @@ describe('POST /incident-details', () => {
       .send({
         incidentDate: { date: '27/10/2021', time: { hour: '12', minute: '30' } },
         discoveryDate: { date: '27/10/2021', time: { hour: '12', minute: '30' } },
-        locationId: 2,
-        locationUuid: '0194ac90-2def-7c63-9f46-b3ccc911fdff',
+        locationUuid: 'location-1',
         currentRadioSelected: 'incited',
         incitedInput: 'G2678PF',
         discoveryRadioSelected: 'Yes',
@@ -114,14 +111,12 @@ describe('POST /incident-details', () => {
   })
 
   it('should verify supply optional discoveryDate ', async () => {
-    locationService.getCorrespondingNomisLocationId.mockResolvedValue(2)
     return request(app)
       .post(`${adjudicationUrls.incidentDetails.urls.start('G6415GD')}?selectedPerson=G2678PF`)
       .send({
         incidentDate: { date: '26/10/2021', time: { hour: '13', minute: '30' } },
         discoveryDate: { date: '', time: { hour: '', minute: '' } },
-        locationId: '0194ac90-2def-7c63-9f46-b3ccc911fdff',
-        locationUuid: '0194ac90-2def-7c63-9f46-b3ccc911fdff',
+        locationUuid: 'location-1',
         currentRadioSelected: 'incited',
         incitedInput: 'G2678PF',
         discoveryRadioSelected: 'Yes',
@@ -129,8 +124,7 @@ describe('POST /incident-details', () => {
       .expect(() => {
         expect(placeOnReportService.startNewDraftAdjudication).toHaveBeenCalledWith(
           '2021-10-26T13:30',
-          2,
-          '0194ac90-2def-7c63-9f46-b3ccc911fdff',
+          'location-1',
           'G6415GD',
           expect.anything(),
           PrisonerGender.MALE,
@@ -147,15 +141,12 @@ describe('POST /incident-details', () => {
       })
   })
   it('should not call getPrisonerDetails to get the prisoner gender if it is stored on the session', () => {
-    locationService.getCorrespondingNomisLocationId.mockResolvedValue(2)
-
     return request(app)
       .post(`${adjudicationUrls.incidentDetails.urls.start('G6415GD')}?selectedPerson=G2678PF`)
       .send({
         incidentDate: { date: '27/10/2021', time: { hour: '13', minute: '30' } },
         discoveryDate: { date: '27/10/2021', time: { hour: '13', minute: '30' } },
-        locationId: '0194ac90-2def-7c63-9f46-b3ccc911fdff',
-        locationUuid: '0194ac90-2def-7c63-9f46-b3ccc911fdff',
+        locationUuid: 'location-1',
         currentRadioSelected: 'incited',
         incitedInput: 'G2678PF',
         discoveryRadioSelected: 'Yes',
@@ -166,8 +157,7 @@ describe('POST /incident-details', () => {
         expect(placeOnReportService.getAndDeletePrisonerGenderFromSession).toHaveBeenCalledTimes(1)
         expect(placeOnReportService.startNewDraftAdjudication).toHaveBeenCalledWith(
           '2021-10-27T13:30',
-          2,
-          '0194ac90-2def-7c63-9f46-b3ccc911fdff',
+          'location-1',
           'G6415GD',
           expect.anything(),
           PrisonerGender.MALE,

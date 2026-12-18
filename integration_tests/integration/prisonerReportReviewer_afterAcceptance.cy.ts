@@ -32,7 +32,7 @@ const reportedAdjudicationResponse = ({
     prisonerNumber: 'G6415GD',
     dateTimeOfIncident: '2021-12-09T10:30:00',
     status,
-    locationId: 25538,
+    locationUuid: 'location-1',
     incidentStatement: {
       statement: 'TESTING',
       completed: true,
@@ -182,8 +182,6 @@ context('Prisoner report - reviewer view', () => {
       },
     })
     cy.task('stubGetLocation', {})
-
-    cy.task('stubGetDpsLocationId', {})
 
     cy.task('stubGetOffenceRule', {
       offenceCode: 1001,

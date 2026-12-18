@@ -59,10 +59,6 @@ context('Report has been submitted for review', () => {
         },
       ],
     })
-    cy.task('stubGetLocation', {
-      locationId: 2,
-      response: { locationId: 2, agencyId: 'MDI', userDescription: 'Adj', locationPrefix: 'MDI-RES-MCASU-MCASU' },
-    })
     cy.task('stubGetAgency', {
       agencyId: 'MDI',
       response: { agencyId: 'MDI', description: 'Moorland (HMP & YOI)', agencyType: 'PRISON', active: true },
