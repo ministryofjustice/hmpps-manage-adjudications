@@ -145,6 +145,43 @@ context('Reports transferred out', () => {
       })
   })
 
+  it('should show reports for prisoners who are not in a prison', () => {
+    cy.task('stubGetUserFromUsername', {
+      username: 'USER1',
+      response: testData.userFromUsername('USER1'),
+    })
+    cy.task('stubGetTransferredAdjudications', {
+      number: 0,
+      // There is no stub for XYZ, so Prison Register returns a 404 for it
+      allContent: ['LEI', 'OUT', 'TRN', 'XYZ'].map(overrideAgencyId =>
+        testData.reportedAdjudication({
+          chargeNumber: overrideAgencyId,
+          prisonerNumber: 'A1234AA',
+          dateTimeOfIncident: '2026-11-15T11:30:00',
+          status: ReportedAdjudicationStatus.AWAITING_REVIEW,
+          overrideAgencyId,
+        }),
+      ),
+      filter: {
+        status: transferredOutStatuses,
+        type: TransferredReportType.OUT,
+      },
+    })
+    cy.task('stubGetBatchPrisonerDetails', [{ offenderNo: 'A1234AA', firstName: 'HARRY', lastName: 'POTTER' }])
+
+    cy.visit(adjudicationUrls.reportsTransferredOut.urls.start())
+    const transferredReportsPage: reportsTransferredOutPage = Page.verifyOnPage(reportsTransferredOutPage)
+    transferredReportsPage
+      .resultsTable()
+      .find('td')
+      .then($data => {
+        expect($data.get(4).innerText).to.equal('LEICESTER (HMP)')
+        expect($data.get(10).innerText).to.equal('Outside')
+        expect($data.get(16).innerText).to.equal('In transit')
+        expect($data.get(22).innerText).to.equal('XYZ')
+      })
+  })
+
   it('filtering should work', () => {
     cy.task('stubGetUserFromUsername', {
       username: 'USER1',

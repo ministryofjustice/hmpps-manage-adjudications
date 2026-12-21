@@ -37,6 +37,7 @@ import {
   getFormattedOfficerName,
   getTime,
   hasAnyRole,
+  NOT_IN_PRISON_NAMES,
   RESTRICTED,
 } from '../utils/utils'
 import { Location, LocationId } from '../data/PrisonLocationResult'
@@ -410,10 +411,10 @@ export default class ReportedAdjudicationsService {
       reporterNamesAndUsernames.filter((u): u is User => u !== null).map(u => [u.username, u.name]),
     )
 
-    const uniqueAgencyIds = new Set(pageResponse.content.map(adj => adj.originatingAgencyId))
-    const agencyIdsAndNames =
-      (await Promise.all([...uniqueAgencyIds].map(agencyId => this.locationService.getAgency(agencyId, user)))) || []
-    const agencyNameByIdMap = new Map(agencyIdsAndNames.map(a => [a.agencyId, a.description]))
+    const agencyNameByIdMap = await this.getAgencyNames(
+      pageResponse.content.map(adj => adj.originatingAgencyId),
+      user,
+    )
 
     return this.mapData(pageResponse, reportedAdjudication => {
       const enhancedAdjudication = this.enhanceReportedAdjudication(
@@ -455,17 +456,10 @@ export default class ReportedAdjudicationsService {
     const isDestinationRestricted = ({ prisonerNumber, overrideAgencyId }: ReportedAdjudication) =>
       restrictedPrisonerNumbers.has(prisonerNumber) && isPrisonOutsideCaseloads(overrideAgencyId, user)
 
-    const uniqueAgencyIds = [
-      ...new Set(
-        pageResponse.content.reduce<string[]>(
-          (acc, obj) => [...acc, obj.originatingAgencyId, obj.overrideAgencyId],
-          [],
-        ),
-      ),
-    ]
-    const agencyIdsAndNames =
-      (await Promise.all([...uniqueAgencyIds].map(agencyId => this.locationService.getAgency(agencyId, user)))) || []
-    const agencyNameByIdMap = new Map(agencyIdsAndNames.map(a => [a.agencyId, a.description]))
+    const agencyNameByIdMap = await this.getAgencyNames(
+      pageResponse.content.flatMap(adj => [adj.originatingAgencyId, adj.overrideAgencyId]),
+      user,
+    )
 
     const usernamesInPage = new Set(pageResponse.content.map(adj => adj.createdByUserId))
     const reporterNamesAndUsernames =
@@ -490,6 +484,24 @@ export default class ReportedAdjudicationsService {
         ...enhancedAdjudication,
       }
     })
+  }
+
+  /** Looks up the name of each prison once, keyed by prison code */
+  private async getAgencyNames(agencyIds: string[], user: User): Promise<Map<string, string>> {
+    const uniqueAgencyIds = [...new Set(agencyIds.filter(Boolean))]
+    const agencyNames = await Promise.all(uniqueAgencyIds.map(agencyId => this.getAgencyName(agencyId, user)))
+    return new Map(uniqueAgencyIds.map((agencyId, index) => [agencyId, agencyNames[index]]))
+  }
+
+  /** A code that Prison Register does not know is shown as it is, so that it does not fail the whole list */
+  private async getAgencyName(agencyId: string, user: User): Promise<string> {
+    if (NOT_IN_PRISON_NAMES[agencyId]) return NOT_IN_PRISON_NAMES[agencyId]
+    try {
+      return (await this.locationService.getAgency(agencyId, user)).description
+    } catch (error) {
+      if (error.responseStatus !== 404) throw error
+      return agencyId
+    }
   }
 
   async getIssueDataForAdjudications(

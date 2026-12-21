@@ -1414,6 +1414,66 @@ describe('reportedAdjudicationsService', () => {
       })
     })
   })
+  describe('prison names on lists of reports', () => {
+    const errorFromPrisonRegister = (responseStatus: number) => Object.assign(new Error('Error'), { responseStatus })
+
+    const mockPrisonRegister = (responseStatus: number) =>
+      locationService.getAgency.mockImplementation(async agencyId => {
+        if (agencyId === 'MDI') return agency
+        throw errorFromPrisonRegister(responseStatus)
+      })
+
+    beforeEach(() => getBatchPrisonerDetails.mockResolvedValue([]))
+
+    it('shows transferred reports for prisoners who are not in a prison, or whose prison is not known', async () => {
+      mockPrisonRegister(404)
+      getTransferredAdjudications.mockResolvedValue({
+        content: ['OUT', 'TRN', 'XYZ', 'MDI'].map(overrideAgencyId =>
+          testData.reportedAdjudication({ chargeNumber: '1', prisonerNumber: 'A1234AA', overrideAgencyId }),
+        ),
+      })
+
+      const { content } = await service.getTransferredAdjudicationReports(user, null, null)
+
+      expect(content.map(report => [report.originatingAgencyName, report.overrideAgencyName])).toEqual([
+        ['Moorland (HMP & YOI)', 'Outside'],
+        ['Moorland (HMP & YOI)', 'In transit'],
+        ['Moorland (HMP & YOI)', 'XYZ'],
+        ['Moorland (HMP & YOI)', 'Moorland (HMP & YOI)'],
+      ])
+      expect(locationService.getAgency.mock.calls.map(([agencyId]) => agencyId)).toEqual(['MDI', 'XYZ'])
+    })
+
+    it('shows a completed report when Prison Register does not know the prison code', async () => {
+      mockPrisonRegister(404)
+      getAllCompletedAdjudications.mockResolvedValue({
+        content: [
+          {
+            ...testData.reportedAdjudication({ chargeNumber: '1', prisonerNumber: 'A1234AA' }),
+            originatingAgencyId: 'XYZ',
+          },
+        ],
+      })
+
+      const { content } = await service.getAllCompletedAdjudications(user, null, null)
+
+      expect(content[0].originatingAgencyName).toEqual('XYZ')
+    })
+
+    it('still fails when Prison Register has a problem', async () => {
+      mockPrisonRegister(503)
+      getTransferredAdjudications.mockResolvedValue({
+        content: [
+          testData.reportedAdjudication({ chargeNumber: '1', prisonerNumber: 'A1234AA', overrideAgencyId: 'LEI' }),
+        ],
+      })
+
+      await expect(service.getTransferredAdjudicationReports(user, null, null)).rejects.toMatchObject({
+        responseStatus: 503,
+      })
+    })
+  })
+
   describe('high-profile prisoners', () => {
     const wasEnabled = config.features.highProfilePrisonersEnabled
     const userWithCaseLoads = { ...user, caseLoads: [{ caseLoadId: 'MDI' }] } as User
