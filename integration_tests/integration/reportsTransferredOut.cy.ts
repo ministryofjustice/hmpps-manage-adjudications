@@ -157,8 +157,8 @@ context('Reports transferred out', () => {
         testData.reportedAdjudication({
           chargeNumber: overrideAgencyId,
           prisonerNumber: 'A1234AA',
-          dateTimeOfIncident: '2021-11-15T11:30:00',
-          status: ReportedAdjudicationStatus.UNSCHEDULED,
+          dateTimeOfIncident: '2026-11-15T11:30:00',
+          status: ReportedAdjudicationStatus.AWAITING_REVIEW,
           overrideAgencyId,
         }),
       ),
