@@ -36,20 +36,13 @@ beforeEach(() => {
       lastName: 'Smith',
     }),
   )
-  reportedAdjudicationsService.getUniqueListOfAgenciesForPrisoner.mockResolvedValue([
-    {
-      agency: 'MDI',
-      agencyDescription: 'Moorland (HMP)',
-    },
-    {
-      agency: 'ATI',
-      agencyDescription: 'Altcourse (HMP)',
-    },
-    {
-      agency: 'BSI',
-      agencyDescription: 'Brinsford (HMP)',
-    },
-  ])
+  const moorland = { agency: 'MDI', agencyDescription: 'Moorland (HMP)' }
+  const altcourse = { agency: 'ATI', agencyDescription: 'Altcourse (HMP)' }
+  const brinsford = { agency: 'BSI', agencyDescription: 'Brinsford (HMP)' }
+  reportedAdjudicationsService.getPrisonsForHistory.mockResolvedValue({
+    allPrisons: [moorland, altcourse, brinsford],
+    prisonsInLatestPeriod: [altcourse, brinsford],
+  })
 
   reportedAdjudicationsService.getEstablishmentsForHistoryFilter.mockImplementation(
     async (_, establishments) => establishments,
@@ -105,13 +98,16 @@ describe('GET /adjudication-history', () => {
       })
   })
 
-  it('should offer every establishment in the filter', () => {
+  it('should offer the establishments in the latest period in custody and search all of them', () => {
     return request(app)
       .get(adjudicationUrls.adjudicationHistory.urls.start('G7234VB'))
       .expect(response => {
         expect(response.text).toContain('Establishment (current booking only)')
         expect(response.text).toContain('Altcourse (HMP)')
         expect(response.text).toContain('Brinsford (HMP)')
+        expect(response.text).not.toContain('value="MDI"')
+        const [, prisonsSearched] = reportedAdjudicationsService.getAdjudicationHistory.mock.calls[0]
+        expect(prisonsSearched.map(({ agency }) => agency)).toEqual(['MDI', 'ATI', 'BSI'])
       })
   })
 
@@ -141,7 +137,7 @@ describe('GET /adjudication-history', () => {
         expect(response.text).toContain('You do not have permission to view people outside of your establishment')
         expect(response.text).not.toContain('MDI-100001')
         expect(reportedAdjudicationsService.getAdjudicationHistory).not.toHaveBeenCalled()
-        expect(reportedAdjudicationsService.getUniqueListOfAgenciesForPrisoner).not.toHaveBeenCalled()
+        expect(reportedAdjudicationsService.getPrisonsForHistory).not.toHaveBeenCalled()
       })
   })
 })

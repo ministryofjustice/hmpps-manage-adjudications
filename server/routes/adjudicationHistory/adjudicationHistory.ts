@@ -15,9 +15,9 @@ import {
   uiAdjudicationHistoryFilterFromRequest,
   validate,
 } from '../../utils/adjudicationFilterHelper'
-import { EstablishmentInformation, FormError } from '../../@types/template'
+import { FormError } from '../../@types/template'
 import { PrisonerResultSummary } from '../../services/placeOnReportService'
-import ReportedAdjudicationsService from '../../services/reportedAdjudicationsService'
+import ReportedAdjudicationsService, { PrisonsForHistory } from '../../services/reportedAdjudicationsService'
 
 export default class AdjudicationHistoryRoutes {
   constructor(private readonly reportedAdjudicationsService: ReportedAdjudicationsService) {}
@@ -29,11 +29,11 @@ export default class AdjudicationHistoryRoutes {
     results: ApiPageResponse<ReportedAdjudication>,
     errors: FormError[],
     prisoner: PrisonerResultSummary,
-    uniqueListOfAgenciesForPrisoner: Array<EstablishmentInformation>,
+    { allPrisons, prisonsInLatestPeriod }: PrisonsForHistory,
   ): Promise<void> => {
     const establishments = await this.reportedAdjudicationsService.getEstablishmentsForHistoryFilter(
       prisoner,
-      uniqueListOfAgenciesForPrisoner,
+      prisonsInLatestPeriod,
       res.locals.user,
     )
     res.render(`pages/adjudicationHistory.njk`, {
@@ -50,7 +50,7 @@ export default class AdjudicationHistoryRoutes {
       ),
       errors,
       maxDate: formatDateForDatePicker(new Date().toISOString(), 'short'),
-      uniqueListOfAgenciesForPrisoner,
+      allPrisons,
     })
   }
 
@@ -61,18 +61,15 @@ export default class AdjudicationHistoryRoutes {
     const filter = adjudicationHistoryFilterFromUiFilter(uiFilter)
     const prisoner = await this.reportedAdjudicationsService.getPrisonerDetails(prisonerNumber, user)
 
-    const uniqueListOfAgenciesForPrisoner = await this.reportedAdjudicationsService.getUniqueListOfAgenciesForPrisoner(
-      prisonerNumber,
-      user,
-    )
+    const prisons = await this.reportedAdjudicationsService.getPrisonsForHistory(prisonerNumber, user)
     const results = await this.reportedAdjudicationsService.getAdjudicationHistory(
       prisoner,
-      uniqueListOfAgenciesForPrisoner,
+      prisons.allPrisons,
       filter,
       pageRequestFrom(20, +req.query.pageNumber || 1),
       res.locals.user,
     )
-    return this.renderView(req, res, uiFilter, results, [], prisoner, uniqueListOfAgenciesForPrisoner)
+    return this.renderView(req, res, uiFilter, results, [], prisoner, prisons)
   }
 
   submit = async (req: Request, res: Response): Promise<void> => {
@@ -82,8 +79,7 @@ export default class AdjudicationHistoryRoutes {
     const errors = validate(uiFilter)
     if (errors && errors.length !== 0) {
       const prisoner = await this.reportedAdjudicationsService.getPrisonerDetails(prisonerNumber, user)
-      const uniqueListOfAgenciesForPrisoner =
-        await this.reportedAdjudicationsService.getUniqueListOfAgenciesForPrisoner(prisonerNumber, user)
+      const prisons = await this.reportedAdjudicationsService.getPrisonsForHistory(prisonerNumber, user)
       return this.renderView(
         req,
         res,
@@ -91,7 +87,7 @@ export default class AdjudicationHistoryRoutes {
         { size: 20, number: 0, totalElements: 0, content: [] },
         errors,
         prisoner,
-        uniqueListOfAgenciesForPrisoner,
+        prisons,
       )
     }
     return res.redirect(adjudicationUrls.adjudicationHistory.urls.filter(prisonerNumber, uiFilter))

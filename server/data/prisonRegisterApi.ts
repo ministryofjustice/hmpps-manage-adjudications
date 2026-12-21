@@ -4,6 +4,11 @@ import logger from '../../logger'
 import config from '../config'
 import { Agency } from './PrisonLocationResult'
 
+export interface PrisonName {
+  prisonId: string
+  prisonName: string
+}
+
 export class PrisonRegisterApi extends RestClient {
   constructor(systemToken: string) {
     super('Prison Register API', config.apis.prisonRegister, logger, {
@@ -19,5 +24,10 @@ export class PrisonRegisterApi extends RestClient {
       },
       asSystem(),
     )
+  }
+
+  /** The names of all prisons, including those that have closed */
+  async getPrisonNames(): Promise<PrisonName[]> {
+    return this.get<PrisonName[]>({ path: '/prisons/names' }, asSystem())
   }
 }

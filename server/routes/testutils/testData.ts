@@ -40,7 +40,7 @@ import {
   PunishmentType,
 } from '../../data/PunishmentResult'
 import { ChartDetailsResult, ChartLastUpdatedResult } from '../../services/ChartDetailsResult'
-import { OffenderMovementInfo } from '../../data/prisonApiClient'
+import { TimelinePeriod } from '../../data/personLocationApi'
 
 export default class TestData {
   reportedAdjudication = ({
@@ -702,41 +702,13 @@ export default class TestData {
     }
   }
 
-  prisonerMovement = ({
-    offenderNo = 'A1234AA',
-    fromAgency = 'MDI',
-    fromAgencyDescription = 'Moorland (HMP & YOI)',
-    toAgency = 'LEI',
-    toAgencyDescription = 'Leeds (HMP)',
-    single = true,
-  }: {
-    offenderNo?: string
-    fromAgency?: string
-    fromAgencyDescription?: string
-    toAgency?: string
-    toAgencyDescription?: string
-    single?: boolean
-  }): OffenderMovementInfo[] => {
-    const movementData = {
-      offenderNo,
-      createDateTime: '2030-11-19T15:48:40.579962663',
-      fromAgency,
-      fromAgencyDescription,
-      toAgency,
-      toAgencyDescription,
-      fromCity: '',
-      toCity: '',
-      movementType: 'ADM',
-      movementTypeDescription: 'Admission',
-      directionCode: 'IN',
-      movementDate: '2030-11-19',
-      movementTime: '15:35:17',
-      movementReason: 'Transfer In from Other Establishment',
-      commentText: 'Prisoner was transferred to Leeds',
-    }
-    if (!single) {
-      return [movementData, movementData]
-    }
-    return [movementData]
-  }
+  /** A period in custody, given each prison and when the person arrived there */
+  periodInCustody = (...arrivals: [prisonId: string, arrivedAt: string][]): TimelinePeriod => ({
+    commencedAt: arrivals[0][1],
+    stays: arrivals.map(([code, at], index) => ({
+      prison: { code },
+      arrival: { at, reason: 'Transfer In from Other Establishment' },
+      ...(arrivals[index + 1] && { departure: { at: arrivals[index + 1][1], reason: 'Normal Transfer' } }),
+    })),
+  })
 }
