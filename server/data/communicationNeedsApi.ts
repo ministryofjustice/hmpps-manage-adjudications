@@ -10,7 +10,7 @@ interface ReferenceDataValue {
 
 interface CommunicationNeeds {
   languagePreferences?: { preferredSpokenLanguage?: ReferenceDataValue | null } | null
-  secondaryLanguages?: { language?: ReferenceDataValue | null }[]
+  secondaryLanguages?: ({ language?: ReferenceDataValue | null } | null)[] | null
 }
 
 export interface Languages {
@@ -27,15 +27,22 @@ export class CommunicationNeedsApi extends RestClient {
     })
   }
 
-  /** The prisoner's preferred spoken language and other languages, by description */
+  /** The prisoner's preferred spoken language and other languages, by description. None if there is no record */
   async getLanguages(prisonerNumber: string): Promise<Languages> {
-    const { languagePreferences, secondaryLanguages } = await this.get<CommunicationNeeds>(
-      { path: `/v1/prisoner/${encodeURIComponent(prisonerNumber)}/communication-needs` },
-      asSystem(),
-    )
+    let communicationNeeds: CommunicationNeeds
+    try {
+      communicationNeeds = await this.get<CommunicationNeeds>(
+        { path: `/v1/prisoner/${encodeURIComponent(prisonerNumber)}/communication-needs` },
+        asSystem(),
+      )
+    } catch (error) {
+      if (error.responseStatus !== 404) throw error
+      return { secondaryLanguages: [] }
+    }
+    const { languagePreferences, secondaryLanguages } = communicationNeeds
     return {
       preferredSpokenLanguage: languagePreferences?.preferredSpokenLanguage?.description,
-      secondaryLanguages: (secondaryLanguages ?? []).map(({ language }) => language?.description).filter(Boolean),
+      secondaryLanguages: (secondaryLanguages ?? []).map(entry => entry?.language?.description).filter(Boolean),
     }
   }
 }
