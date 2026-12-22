@@ -25,7 +25,9 @@ export default class LocationService {
         userDescription: wing.localName || wing.locationCode,
         agencyId: prisonId,
       }))
-      .sort((a, b) => a.userDescription.localeCompare(b.userDescription, 'en', { ignorePunctuation: true }))
+      .sort((a, b) =>
+        a.userDescription.localeCompare(b.userDescription, 'en', { ignorePunctuation: true, numeric: true }),
+      )
   }
 
   async getIncidentLocation(dpsLocationId: string, user: User): Promise<LocationsApiLocation> {

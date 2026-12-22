@@ -466,6 +466,8 @@ describe('locationService', () => {
         { locationId: 'wing-s', locationCode: 'S', localName: 'Saxon Wing' },
         { locationId: 'wing-a', locationCode: 'A', localName: 'Anglia Wing' },
         { locationId: 'wing-h', locationCode: 'H' },
+        { locationId: 'wing-10', locationCode: '10', localName: 'Houseblock 10' },
+        { locationId: 'wing-2', locationCode: '2', localName: 'Houseblock 2' },
       ])
 
       const result = await service.getLocationsForUser({ ...user, meta: { caseLoadId: 'GMI' } } as typeof user)
@@ -475,6 +477,8 @@ describe('locationService', () => {
       expect(result).toEqual([
         { locationUuid: 'wing-a', locationPrefix: 'GMI-A', userDescription: 'Anglia Wing', agencyId: 'GMI' },
         { locationUuid: 'wing-h', locationPrefix: 'GMI-H', userDescription: 'H', agencyId: 'GMI' },
+        { locationUuid: 'wing-2', locationPrefix: 'GMI-2', userDescription: 'Houseblock 2', agencyId: 'GMI' },
+        { locationUuid: 'wing-10', locationPrefix: 'GMI-10', userDescription: 'Houseblock 10', agencyId: 'GMI' },
         { locationUuid: 'wing-s', locationPrefix: 'GMI-S', userDescription: 'Saxon Wing', agencyId: 'GMI' },
       ])
     })

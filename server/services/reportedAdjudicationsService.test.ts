@@ -1742,6 +1742,14 @@ describe('reportedAdjudicationsService', () => {
             ['G7234VB', '1-2-015'],
           ])
         })
+
+        it('shows every outcome if the wing is not one of the user’s, such as a NOMIS ID in an old link', async () => {
+          expect(await getOutcomes('25538')).toEqual([
+            ['G6123VU', 'Restricted'],
+            ['A1234AA', '1-2-015'],
+            ['G7234VB', '1-2-015'],
+          ])
+        })
       })
     })
 
