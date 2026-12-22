@@ -60,9 +60,8 @@ beforeEach(() => {
   ]
   reportedAdjudicationsService.getAwardedPunishmentsAndDamages.mockResolvedValue(awardedPunishmentsAndDamages as never)
 
-  const locations = testData.residentialLocations()
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  locationService.getLocationsForUser.mockResolvedValue(locations as any)
+  const locations = testData.wings()
+  locationService.getLocationsForUser.mockResolvedValue(locations)
   userService.isUserALO.mockResolvedValue(true)
 })
 
@@ -86,7 +85,7 @@ describe('GET /awarded-punishments-and-damages/financial', () => {
         .get(
           adjudicationUrls.awardedPunishmentsAndDamages.urls.financialFilter({
             hearingDate: '04/12/2022',
-            locationId: '722174',
+            locationId: 'location-2',
           }),
         )
         .expect('Content-Type', /html/)
@@ -126,10 +125,10 @@ describe('POST /awarded-punishments-and-damages/financial', () => {
   it('should use correct filter parameters from form - with location', () => {
     return request(app)
       .post(adjudicationUrls.awardedPunishmentsAndDamages.urls.financial())
-      .send({ hearingDate: { date: '04/12/2022' }, locationId: 722174 })
+      .send({ hearingDate: { date: '04/12/2022' }, locationId: 'location-2' })
       .expect(
         'Location',
-        `${adjudicationUrls.awardedPunishmentsAndDamages.urls.financial()}?hearingDate=04%2F12%2F2022&locationId=722174`,
+        `${adjudicationUrls.awardedPunishmentsAndDamages.urls.financial()}?hearingDate=04%2F12%2F2022&locationId=location-2`,
       )
   })
 })

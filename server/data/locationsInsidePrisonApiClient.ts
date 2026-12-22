@@ -1,7 +1,7 @@
 import config from '../config'
 import RestClient from './restClient'
 
-import { LocationsApiLocation } from './PrisonLocationResult'
+import { LocationsApiLocation, ResidentialFirstLevelLocation } from './PrisonLocationResult'
 
 export default class LocationsInsidePrisonApiClient {
   restClient: RestClient
@@ -18,6 +18,13 @@ export default class LocationsInsidePrisonApiClient {
 
   async getLocations(prisonId: string): Promise<LocationsApiLocation[]> {
     return this.getLocationsByServiceType(prisonId, 'LOCATION_OF_INCIDENT')
+  }
+
+  /** The prison's active wings, without reception, cell swap and other virtual locations */
+  async getResidentialFirstLevel(prisonId: string): Promise<ResidentialFirstLevelLocation[]> {
+    return this.restClient.get({
+      path: `/locations/prison/${encodeURIComponent(prisonId)}/residential-first-level`,
+    })
   }
 
   async getAdjudicationLocations(prisonId: string): Promise<LocationsApiLocation[]> {

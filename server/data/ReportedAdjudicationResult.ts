@@ -11,7 +11,7 @@ import {
   PrisonerGender,
   WitnessDetails,
 } from './DraftAdjudicationResult'
-import { LocationId } from './PrisonLocationResult'
+import { LocationUuid } from './PrisonLocationResult'
 import { HearingDetails, OutcomeHistory } from './HearingAndOutcomeResult'
 import { PunishmentComment, PunishmentDataWithSchedule } from './PunishmentResult'
 import { AdjudicationHistoryBookingType } from './AdjudicationHistoryData'
@@ -112,7 +112,8 @@ export type ReportedAdjudicationFilter = {
 export type ReportedAdjudicationDISFormFilter = {
   fromDate: moment.Moment
   toDate: moment.Moment
-  locationId: LocationId
+  /** DPS location ID of the wing, used only to filter the results here */
+  locationId: LocationUuid
   issueStatus?: IssueStatus | IssueStatus[]
 }
 
