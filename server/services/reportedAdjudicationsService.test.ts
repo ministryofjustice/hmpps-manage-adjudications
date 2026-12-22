@@ -45,7 +45,8 @@ const getHearingsGivenAgencyAndDate = jest.fn()
 const getReportedAdjudicationIssueData = jest.fn()
 const getReportedAdjudicationPrintData = jest.fn()
 const getAlertsForPrisoner = jest.fn()
-const getMovementByOffender = jest.fn()
+const getPeriodsInCustody = jest.fn()
+const getPrisonNames = jest.fn()
 const getPrisonerAdjudicationHistory = jest.fn()
 const getPrisonerAdjudicationHistoryAllBookings = jest.fn()
 const getDamageObligation = jest.fn()
@@ -64,7 +65,6 @@ jest.mock('../data/prisonApiClient', () => {
     return {
       getPreferredLanguage,
       getSecondaryLanguages,
-      getMovementByOffender,
       getDamageObligation,
       getBalances,
     }
@@ -75,6 +75,12 @@ jest.mock('../data/prisonerSearchClient', () => {
     return { getPrisoner, getPrisoners }
   })
 })
+jest.mock('../data/personLocationApi', () => ({
+  PersonLocationApi: jest.fn().mockImplementation(() => ({ getPeriodsInCustody })),
+}))
+jest.mock('../data/prisonRegisterApi', () => ({
+  PrisonRegisterApi: jest.fn().mockImplementation(() => ({ getPrisonNames })),
+}))
 jest.mock('../data/alertApiClient', () => {
   return jest.fn().mockImplementation(() => {
     return {
@@ -151,6 +157,11 @@ const agency = {
   agencyType: 'PRISON',
   active: true,
 }
+
+const leeds = { ...agency, agencyId: 'LEI', description: 'Leeds (HMP)' }
+const movedFromMoorlandToLeeds = [
+  testData.periodInCustody(['MDI', '2030-11-01T10:00:00'], ['LEI', '2030-11-19T15:35:17']),
+]
 
 describe('reportedAdjudicationsService', () => {
   let service: ReportedAdjudicationsService
@@ -1305,22 +1316,47 @@ describe('reportedAdjudicationsService', () => {
       )
     })
   })
-  describe('getPrisonerLatestADMMovement', () => {
-    it('should return null if there are no transfers that match the overrideAgencyId', async () => {
-      getMovementByOffender.mockResolvedValue([])
+  describe('getLatestTransfer', () => {
+    const discoveredAt = '2030-11-19T10:05:00'
+    const getLatestTransfer = () => service.getLatestTransfer('A1234AA', 'LEI', discoveredAt, user)
+
+    beforeEach(() => {
+      locationService.getAgency.mockResolvedValue(leeds)
       getPrisoner.mockResolvedValue(testData.simplePrisoner('A1234AA', 'Harry', 'Potter', '1-2-015'))
-      const result = await service.getPrisonerLatestADMMovement('A1234AA', 'LEI', '2023-03-21T10:05:00', user)
-      expect(result).toEqual(null)
     })
-    it('should return correct info', async () => {
-      getMovementByOffender.mockResolvedValue(testData.prisonerMovement({}))
-      getPrisoner.mockResolvedValue(testData.simplePrisoner('A1234AA', 'Harry', 'Potter', '1-2-015'))
-      const result = await service.getPrisonerLatestADMMovement('A1234AA', 'LEI', '2023-03-21T10:05:00', user)
-      expect(result).toEqual({
+
+    it.each([
+      ['has never been in custody', []],
+      ['has not been to that prison', [testData.periodInCustody(['MDI', '2030-11-01T10:00:00'])]],
+      [
+        'was only there before the incident was discovered',
+        [testData.periodInCustody(['LEI', '2030-11-01T10:00:00'], ['MDI', '2030-11-19T09:00:00'])],
+      ],
+    ])('returns null if the prisoner %s', async (_, periods) => {
+      getPeriodsInCustody.mockResolvedValue(periods)
+      expect(await getLatestTransfer()).toEqual(null)
+    })
+
+    it('finds a transfer later on the day the incident was discovered', async () => {
+      getPeriodsInCustody.mockResolvedValue(movedFromMoorlandToLeeds)
+      expect(await getLatestTransfer()).toEqual({
         movementDate: '19 November 2030',
         toAgencyDescription: 'Leeds (HMP)',
         prisonerName: 'Harry Potter',
       })
+    })
+
+    it('uses the most recent arrival if the prisoner has been to that prison more than once', async () => {
+      getPeriodsInCustody.mockResolvedValue([
+        testData.periodInCustody(['MDI', '2030-11-01T10:00:00'], ['LEI', '2030-11-20T10:00:00']),
+        testData.periodInCustody(
+          ['LEI', '2030-12-01T10:00:00'],
+          ['MDI', '2030-12-05T10:00:00'],
+          ['LEI', '2030-12-10T10:00:00'],
+          ['BXI', '2030-12-12T10:00:00'],
+        ),
+      ])
+      expect((await getLatestTransfer()).movementDate).toEqual('10 December 2030')
     })
   })
   describe('getTransferBannerInfo', () => {
@@ -1341,7 +1377,8 @@ describe('reportedAdjudicationsService', () => {
       })
     })
     it('if the user is based in the agency where the adjudication was created', async () => {
-      getMovementByOffender.mockResolvedValue(testData.prisonerMovement({ offenderNo: 'G6123VU' }))
+      locationService.getAgency.mockResolvedValue(leeds)
+      getPeriodsInCustody.mockResolvedValue(movedFromMoorlandToLeeds)
       getPrisoner.mockResolvedValue(testData.simplePrisoner('G6123VU', 'Harry', 'Potter', '1-2-015'))
 
       const reportedAdjudication = testData.reportedAdjudication({
@@ -1359,8 +1396,11 @@ describe('reportedAdjudicationsService', () => {
         transferBannerContent: 'Harry Potter was transferred to Leeds (HMP) on 19 November 2030',
       })
     })
-    it('if the user is based in the agency where the adjudication was created, but the transfer cannot be found', async () => {
-      getMovementByOffender.mockResolvedValue([])
+    it.each([
+      ['the transfer cannot be found', () => getPeriodsInCustody.mockResolvedValue([])],
+      ['the Person Location API has a problem', () => getPeriodsInCustody.mockRejectedValue(new Error('Error'))],
+    ])('if the user is based in the agency where the adjudication was created, but %s', async (_, mockPeriods) => {
+      mockPeriods()
       getPrisoner.mockResolvedValue(testData.simplePrisoner('G6123VU', 'Harry', 'Potter', '1-2-015'))
 
       const reportedAdjudication = testData.reportedAdjudication({
@@ -1542,7 +1582,10 @@ describe('reportedAdjudicationsService', () => {
         overrideAgencyId: 'LEI',
       })
 
-      beforeEach(() => getMovementByOffender.mockResolvedValue(testData.prisonerMovement({ offenderNo: 'G6123VU' })))
+      beforeEach(() => {
+        locationService.getAgency.mockResolvedValue(leeds)
+        getPeriodsInCustody.mockResolvedValue(movedFromMoorlandToLeeds)
+      })
 
       it('does not name the prison or the date while the prisoner is outside the user’s caseloads', async () => {
         getPrisoner.mockResolvedValue(prisonerAt('LEI'))
@@ -1755,9 +1798,9 @@ describe('reportedAdjudicationsService', () => {
 
     describe('getEstablishmentsForHistoryFilter', () => {
       const moorland = { agency: 'MDI', agencyDescription: 'Moorland (HMP & YOI)' }
-      const leeds = { agency: 'LEI', agencyDescription: 'Leeds (HMP)' }
+      const leedsInFilter = { agency: 'LEI', agencyDescription: 'Leeds (HMP)' }
       const inTransfer = { agency: 'TRN', agencyDescription: 'Transfer' }
-      const everyPrison = [moorland, leeds, inTransfer]
+      const everyPrison = [moorland, leedsInFilter, inTransfer]
 
       it.each([
         ['only the user’s own prisons for a high-profile prisoner held elsewhere', prisonerAt('LEI'), [moorland]],
@@ -1799,54 +1842,82 @@ describe('reportedAdjudicationsService', () => {
       })
     })
   })
-  describe('getUniqueListOfAgenciesForPrisoner', () => {
-    it('should return an array of objects containing id and description of agency', async () => {
-      getMovementByOffender.mockResolvedValue(testData.prisonerMovement({ offenderNo: 'G6123VU' }))
-      getPrisoner.mockResolvedValue(testData.simplePrisoner('G6123VU', 'Harry', 'Potter', '1-2-015'))
-      const result = await service.getUniqueListOfAgenciesForPrisoner('G6123VU', user)
-      expect(result).toEqual([
-        {
-          agency: 'MDI',
-          agencyDescription: 'Moorland (HMP & YOI)',
-        },
-        {
-          agency: 'LEI',
-          agencyDescription: 'Leeds (HMP)',
-        },
+  describe('getPrisonsForHistory', () => {
+    const moorlandInFilter = { agency: 'MDI', agencyDescription: 'Moorland (HMP & YOI)' }
+    const leedsInFilter = { agency: 'LEI', agencyDescription: 'Leeds (HMP)' }
+    const brixtonInFilter = { agency: 'BXI', agencyDescription: 'Brixton (HMP)' }
+
+    beforeEach(() => {
+      getPrisonNames.mockResolvedValue([
+        { prisonId: 'BXI', prisonName: 'Brixton (HMP)' },
+        { prisonId: 'LEI', prisonName: 'Leeds (HMP)' },
+        { prisonId: 'MDI', prisonName: 'Moorland (HMP & YOI)' },
       ])
     })
-    it('should remove duplicates', async () => {
-      getMovementByOffender.mockResolvedValue(testData.prisonerMovement({ offenderNo: 'G6123VU', single: false }))
-      getPrisoner.mockResolvedValue(testData.simplePrisoner('G6123VU', 'Harry', 'Potter', '1-2-015'))
-      const result = await service.getUniqueListOfAgenciesForPrisoner('G6123VU', user)
-      expect(result).toEqual([
-        {
-          agency: 'MDI',
-          agencyDescription: 'Moorland (HMP & YOI)',
-        },
-        {
-          agency: 'LEI',
-          agencyDescription: 'Leeds (HMP)',
-        },
+
+    it('offers each prison in the latest period in custody once, and searches every prison', async () => {
+      getPeriodsInCustody.mockResolvedValue([
+        testData.periodInCustody(['BXI', '2029-01-01T10:00:00']),
+        testData.periodInCustody(
+          ['MDI', '2030-11-01T10:00:00'],
+          ['LEI', '2030-11-19T15:35:17'],
+          ['MDI', '2030-12-01T10:00:00'],
+        ),
       ])
+      expect(await service.getPrisonsForHistory('G6123VU', user)).toEqual({
+        allPrisons: [brixtonInFilter, leedsInFilter, moorlandInFilter],
+        prisonsInLatestPeriod: [moorlandInFilter, leedsInFilter],
+        complete: true,
+      })
     })
-    it("removes any nulls where there wasn't a match", async () => {
-      getMovementByOffender.mockResolvedValue([
-        ...testData.prisonerMovement({ offenderNo: 'G6123VU' }),
-        ...testData.prisonerMovement({ offenderNo: 'G6123VU', toAgency: 'OUT' }),
+
+    it('searches a place that Prison Register does not know, by its code, but does not offer it', async () => {
+      getPeriodsInCustody.mockResolvedValue([
+        testData.periodInCustody(['ZZGHI', '2030-11-01T10:00:00'], ['MDI', '2030-11-02T10:00:00']),
       ])
-      getPrisoner.mockResolvedValue(testData.simplePrisoner('G6123VU', 'Harry', 'Potter', '1-2-015'))
-      const result = await service.getUniqueListOfAgenciesForPrisoner('G6123VU', user)
-      expect(result).toEqual([
-        {
-          agency: 'MDI',
-          agencyDescription: 'Moorland (HMP & YOI)',
-        },
-        {
-          agency: 'LEI',
-          agencyDescription: 'Leeds (HMP)',
-        },
+
+      const { allPrisons, prisonsInLatestPeriod } = await service.getPrisonsForHistory('G6123VU', user)
+
+      expect(allPrisons).toContainEqual({ agency: 'ZZGHI', agencyDescription: 'ZZGHI' })
+      expect(prisonsInLatestPeriod).toEqual([moorlandInFilter])
+    })
+
+    it('offers no prisons but still searches every prison if the prisoner has not been in custody', async () => {
+      getPeriodsInCustody.mockResolvedValue([])
+      expect(await service.getPrisonsForHistory('G6123VU', user)).toEqual({
+        allPrisons: [brixtonInFilter, leedsInFilter, moorlandInFilter],
+        prisonsInLatestPeriod: [],
+        complete: true,
+      })
+    })
+
+    it('searches every prison Prison Register knows, but says the list may be incomplete, if Person Location has a problem', async () => {
+      getPeriodsInCustody.mockRejectedValue(new Error('Service Unavailable'))
+      expect(await service.getPrisonsForHistory('G6123VU', user)).toEqual({
+        allPrisons: [brixtonInFilter, leedsInFilter, moorlandInFilter],
+        prisonsInLatestPeriod: [],
+        complete: false,
+      })
+    })
+
+    it('still loads with prison codes, and says the list may be incomplete, if Prison Register has a problem', async () => {
+      getPrisonNames.mockRejectedValue(new Error('Service Unavailable'))
+      getPeriodsInCustody.mockResolvedValue([
+        testData.periodInCustody(['BXI', '2029-01-01T10:00:00']),
+        testData.periodInCustody(['MDI', '2030-11-01T10:00:00'], ['LEI', '2030-11-19T15:35:17']),
       ])
+      expect(await service.getPrisonsForHistory('G6123VU', user)).toEqual({
+        allPrisons: [
+          { agency: 'BXI', agencyDescription: 'BXI' },
+          { agency: 'MDI', agencyDescription: 'MDI' },
+          { agency: 'LEI', agencyDescription: 'LEI' },
+        ],
+        prisonsInLatestPeriod: [
+          { agency: 'MDI', agencyDescription: 'MDI' },
+          { agency: 'LEI', agencyDescription: 'LEI' },
+        ],
+        complete: false,
+      })
     })
   })
   describe('getAdjudicationHistory', () => {
@@ -1888,6 +1959,49 @@ describe('reportedAdjudicationsService', () => {
         totalElements: 1,
         content: [testData.reportedAdjudication({ chargeNumber: '1234', prisonerNumber: 'G6123VU' })],
       })
+    })
+    it('searches only the chosen establishments, so it does not need every prison', async () => {
+      getPrisonerAdjudicationHistory.mockResolvedValue({ size: 20, number: 1, totalElements: 0, content: [] })
+      await service.getAdjudicationHistory(
+        prisoner,
+        [],
+        { bookingType: AdjudicationHistoryBookingType.CURRENT, status: allStatuses, agency: 'LEI,BXI' },
+        pageRequest,
+        user,
+      )
+      expect(getPrisonerAdjudicationHistory).toHaveBeenCalledWith(
+        prisoner.bookingId,
+        expect.anything(),
+        ['LEI', 'BXI'],
+        pageRequest,
+      )
+    })
+    it('searches every prison given when no establishment is chosen', async () => {
+      getPrisonerAdjudicationHistory.mockResolvedValue({ size: 20, number: 1, totalElements: 0, content: [] })
+      await service.getAdjudicationHistory(
+        prisoner,
+        agencies,
+        { bookingType: AdjudicationHistoryBookingType.CURRENT, status: allStatuses },
+        pageRequest,
+        user,
+      )
+      expect(getPrisonerAdjudicationHistory).toHaveBeenCalledWith(
+        prisoner.bookingId,
+        expect.anything(),
+        ['MDI', 'LEI'],
+        pageRequest,
+      )
+    })
+    it('does not search the current booking when there is no prison to search', async () => {
+      const result = await service.getAdjudicationHistory(
+        prisoner,
+        [],
+        { bookingType: AdjudicationHistoryBookingType.CURRENT, status: allStatuses },
+        pageRequest,
+        user,
+      )
+      expect(getPrisonerAdjudicationHistory).not.toHaveBeenCalled()
+      expect(result).toEqual({ size: 20, number: 1, totalElements: 0, content: [] })
     })
     it('calls the all bookings endpoint if user selects all bookings', async () => {
       getPrisonerAdjudicationHistoryAllBookings.mockResolvedValue({
