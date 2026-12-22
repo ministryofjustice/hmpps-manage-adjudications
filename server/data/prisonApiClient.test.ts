@@ -32,6 +32,23 @@ describe('prisonApiClient', () => {
     })
   })
 
+  describe('getPreferredLanguage', () => {
+    it('returns only the preferred spoken language', async () => {
+      fakePrisonApi
+        .get('/api/offenders/A1234AA')
+        .matchHeader('authorization', `Bearer ${token}`)
+        .reply(200, { offenderNo: 'A1234AA', firstName: 'JOHN', language: 'Polish' })
+
+      expect(await client.getPreferredLanguage('A1234AA')).toEqual('Polish')
+    })
+
+    it('returns nothing when no language is recorded', async () => {
+      fakePrisonApi.get('/api/offenders/A1234AA').reply(200, { offenderNo: 'A1234AA' })
+
+      expect(await client.getPreferredLanguage('A1234AA')).toBeUndefined()
+    })
+  })
+
   describe('getSecondaryLanguages', () => {
     it('should return data from api', async () => {
       const result = [

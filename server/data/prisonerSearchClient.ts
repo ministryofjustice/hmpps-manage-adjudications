@@ -31,7 +31,6 @@ export const toPrisonerResult = (prisoner: PrisonerSearchResult): PrisonerResult
   },
   bookingId: prisoner.bookingId ? Number(prisoner.bookingId) : undefined,
   dateOfBirth: prisoner.dateOfBirth,
-  language: prisoner.language,
   physicalAttributes: { gender: prisoner.gender },
   sentenceDetail: { nonParoleDate: prisoner.nonParoleDate },
 })

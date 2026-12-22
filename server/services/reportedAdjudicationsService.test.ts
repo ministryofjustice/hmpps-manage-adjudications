@@ -32,6 +32,7 @@ import config from '../config'
 const testData = new TestData()
 
 const getPrisoner = jest.fn()
+const getPreferredLanguage = jest.fn()
 const getSecondaryLanguages = jest.fn()
 const getReportedAdjudication = jest.fn()
 const getNeurodiversitiesForReport = jest.fn()
@@ -60,6 +61,7 @@ jest.mock('../data/hmppsManageUsersClient')
 jest.mock('../data/prisonApiClient', () => {
   return jest.fn().mockImplementation(() => {
     return {
+      getPreferredLanguage,
       getSecondaryLanguages,
       getBatchPrisonerDetails,
       getMovementByOffender,
@@ -307,9 +309,9 @@ describe('reportedAdjudicationsService', () => {
             offenderNo: 'A1234AA',
             firstName: 'JOHN',
             lastName: 'SMITH',
-            language: 'Spanish',
           }),
         )
+        getPreferredLanguage.mockResolvedValue('Spanish')
 
         getSecondaryLanguages.mockResolvedValue([
           {
@@ -368,6 +370,7 @@ describe('reportedAdjudicationsService', () => {
         expect(getReportedAdjudication).toHaveBeenCalledWith('123')
         expect(PrisonApiClient).toHaveBeenCalledWith(token)
         expect(getPrisoner).toHaveBeenCalledWith('A1234AA')
+        expect(getPreferredLanguage).toHaveBeenCalledWith('A1234AA')
         expect(getNeurodiversitiesForReport).toHaveBeenCalledWith('A1234AA', token)
       })
     })
@@ -387,6 +390,7 @@ describe('reportedAdjudicationsService', () => {
             lastName: 'SMITH',
           }),
         )
+        getPreferredLanguage.mockResolvedValue('English')
         getSecondaryLanguages.mockResolvedValue([])
       })
 

@@ -40,10 +40,6 @@ export default class PrisonerSearchResult {
   @Expose()
   dateOfBirth?: string
 
-  /** The prisoner's main language, as a description such as "English" */
-  @Expose()
-  language?: string
-
   @Expose()
   nonParoleDate?: string
 

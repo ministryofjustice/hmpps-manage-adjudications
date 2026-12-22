@@ -37,9 +37,6 @@ export default class PrisonerResult {
   categoryCode?: string
 
   @Expose()
-  language: string
-
-  @Expose()
   dateOfBirth: string
 
   @Expose()

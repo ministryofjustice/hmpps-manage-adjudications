@@ -293,13 +293,14 @@ export default class ReportedAdjudicationsService {
     const prisoner = await new PrisonerSearchClient(token).getPrisoner(
       adjudicationData.reportedAdjudication.prisonerNumber,
     )
-    const [secondaryLanguages, prisonerNeurodiversities, currentLocation] = await Promise.all([
+    const [preferredLanguage, secondaryLanguages, prisonerNeurodiversities, currentLocation] = await Promise.all([
+      new PrisonApiClient(token).getPreferredLanguage(adjudicationData.reportedAdjudication.prisonerNumber),
       new PrisonApiClient(token).getSecondaryLanguages(prisoner.bookingId),
       this.curiousApiService.getNeurodiversitiesForReport(adjudicationData.reportedAdjudication.prisonerNumber, token),
       this.getCurrentLocationForForms(prisoner, user),
     ])
 
-    const prisonerPreferredNonEnglishLanguage = getNonEnglishLanguage(prisoner.language)
+    const prisonerPreferredNonEnglishLanguage = getNonEnglishLanguage(preferredLanguage)
     const prisonerOtherLanguages = secondaryLanguages?.map(l => l.description)
 
     const location = await this.locationService.getIncidentLocation(
