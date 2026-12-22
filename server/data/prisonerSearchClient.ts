@@ -2,6 +2,7 @@ import { plainToClass } from 'class-transformer'
 import config from '../config'
 import RestClient from './restClient'
 import PrisonerSearchResult from './prisonerSearchResult'
+import PrisonerResult from './prisonerResult'
 
 export interface PrisonerSearchByPrisonerNumber {
   prisonerIdentifier: string
@@ -17,6 +18,23 @@ export interface PrisonerSearchByName {
 }
 
 type PrisonerSearchRequest = PrisonerSearchByPrisonerNumber | PrisonerSearchByName
+
+export const toPrisonerResult = (prisoner: PrisonerSearchResult): PrisonerResult => ({
+  offenderNo: prisoner.prisonerNumber,
+  firstName: prisoner.firstName,
+  lastName: prisoner.lastName,
+  agencyId: prisoner.prisonId,
+  assignedLivingUnit: {
+    agencyId: prisoner.prisonId,
+    agencyName: prisoner.prisonName,
+    description: prisoner.cellLocation,
+  },
+  bookingId: prisoner.bookingId ? Number(prisoner.bookingId) : undefined,
+  dateOfBirth: prisoner.dateOfBirth,
+  language: prisoner.language,
+  physicalAttributes: { gender: prisoner.gender },
+  sentenceDetail: { nonParoleDate: prisoner.nonParoleDate },
+})
 
 export default class PrisonerSearchClient {
   restClient: RestClient
@@ -41,5 +59,9 @@ export default class PrisonerSearchClient {
     return this.restClient.get<PrisonerSearchResult>({
       path: `/prisoner/${prisonerNumber}`,
     })
+  }
+
+  async getPrisoner(prisonerNumber: string): Promise<PrisonerResult> {
+    return toPrisonerResult(await this.getPrisonerDetails(prisonerNumber))
   }
 }

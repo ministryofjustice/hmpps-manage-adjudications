@@ -62,6 +62,11 @@ context('Adjudication history', () => {
   })
 
   it('should only offer the user’s own prisons in the filter for a high-profile prisoner held elsewhere', () => {
+    // Seeing the adjudications of a prisoner outside the user's caseloads needs global search, and the reception
+    // or POM role (hmpps-prison-permissions-lib)
+    cy.clearCookies()
+    cy.task('stubSignIn', ['ROLE_GLOBAL_SEARCH', 'ROLE_PRISON_RECEPTION'])
+    cy.signIn()
     cy.task('stubGetPrisonerDetails', {
       prisonerNumber: 'G6415GD',
       response: testData.prisonerResultSummary({

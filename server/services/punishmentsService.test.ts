@@ -16,7 +16,7 @@ const createPunishments = jest.fn()
 const createPunishmentComment = jest.fn()
 const amendPunishmentComment = jest.fn()
 const removePunishmentComment = jest.fn()
-const getPrisonerDetails = jest.fn()
+const getPrisoner = jest.fn()
 const getSuspendedPunishments = jest.fn()
 const getPossibleConsecutivePunishments = jest.fn()
 const getUserFromUsername = jest.fn()
@@ -40,11 +40,9 @@ jest.mock('../data/manageAdjudicationsSystemTokensClient', () => {
     }
   })
 })
-jest.mock('../data/prisonApiClient', () => {
+jest.mock('../data/prisonerSearchClient', () => {
   return jest.fn().mockImplementation(() => {
-    return {
-      getPrisonerDetails,
-    }
+    return { getPrisoner }
   })
 })
 jest.mock('../data/hmppsAuthClient')
@@ -168,7 +166,7 @@ describe('PunishmentsService', () => {
           },
         }),
       })
-      getPrisonerDetails.mockResolvedValue(
+      getPrisoner.mockResolvedValue(
         testData.prisonerResultSummary({
           offenderNo: 'G6123VU',
           firstName: 'John',

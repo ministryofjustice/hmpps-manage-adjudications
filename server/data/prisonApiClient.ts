@@ -74,14 +74,6 @@ export default class PrisonApiClient {
     }) as Promise<Readable>
   }
 
-  async getPrisonerDetails(prisonerNumber: string): Promise<PrisonerResult> {
-    const result = await this.restClient.get<PrisonerResult>({
-      path: `/api/offenders/${prisonerNumber}`,
-    })
-
-    return plainToClass(PrisonerResult, result, { excludeExtraneousValues: true })
-  }
-
   async getBatchPrisonerDetails(prisonerNumbers: string[]): Promise<PrisonerSimpleResult[]> {
     const result = await this.restClient.post<PrisonerSimpleResult[]>({
       path: `/api/bookings/offenders?activeOnly=false`,

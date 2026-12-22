@@ -33,6 +33,20 @@ export default class PrisonerSearchResult {
   @Expose()
   gender: string
 
+  /** The latest NOMIS booking, as a string. Reports still record it until IR-2235 */
+  @Expose()
+  bookingId?: string
+
+  @Expose()
+  dateOfBirth?: string
+
+  /** The prisoner's main language, as a description such as "English" */
+  @Expose()
+  language?: string
+
+  @Expose()
+  nonParoleDate?: string
+
   @Expose()
   currentIncentive?: CurrentIncentive
 

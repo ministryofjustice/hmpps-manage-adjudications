@@ -2,6 +2,7 @@ import moment from 'moment'
 import { ConfirmedOnReportChangedData, ConfirmedOnReportData, DIS7Data } from '../data/ConfirmedOnReportData'
 import HmppsAuthClient from '../data/hmppsAuthClient'
 import PrisonApiClient, { OffenderBannerInfo } from '../data/prisonApiClient'
+import PrisonerSearchClient from '../data/prisonerSearchClient'
 import ManageAdjudicationsSystemTokensClient, {
   AgencyReportCounts,
   Dis5AdjudicationsAndMoneyPrintSupport,
@@ -181,7 +182,7 @@ export default class ReportedAdjudicationsService {
       user,
     ).getReportedAdjudication(chargeNumber)
 
-    const prisoner = await new PrisonApiClient(token).getPrisonerDetails(reportedAdjudication.prisonerNumber)
+    const prisoner = await new PrisonerSearchClient(token).getPrisoner(reportedAdjudication.prisonerNumber)
     const currentLocation = await this.getCurrentLocationForForms(prisoner, user)
 
     const location = await this.locationService.getIncidentLocation(
@@ -289,7 +290,7 @@ export default class ReportedAdjudicationsService {
       chargeNumber,
     )
 
-    const prisoner = await new PrisonApiClient(token).getPrisonerDetails(
+    const prisoner = await new PrisonerSearchClient(token).getPrisoner(
       adjudicationData.reportedAdjudication.prisonerNumber,
     )
     const [secondaryLanguages, prisonerNeurodiversities, currentLocation] = await Promise.all([
@@ -340,7 +341,7 @@ export default class ReportedAdjudicationsService {
       chargeNumber,
     )
 
-    const prisoner = await new PrisonApiClient(token).getPrisonerDetails(
+    const prisoner = await new PrisonerSearchClient(token).getPrisoner(
       adjudicationData.reportedAdjudication.prisonerNumber,
     )
     const reporter = await this.hmppsManageUsersClient.getUserFromUsername(
@@ -895,7 +896,7 @@ export default class ReportedAdjudicationsService {
 
   async getPrisonerDetails(prisonerNumber: string, user: User): Promise<PrisonerResultSummary> {
     const token = await this.hmppsAuthClient.getSystemClientToken(user.username)
-    const prisoner = await new PrisonApiClient(token).getPrisonerDetails(prisonerNumber)
+    const prisoner = await new PrisonerSearchClient(token).getPrisoner(prisonerNumber)
     const restricted = await this.highProfilePrisonerService.isRestricted(
       { prisonerNumber: prisoner.offenderNo, prisonId: prisoner.agencyId },
       user,
@@ -1074,7 +1075,7 @@ export default class ReportedAdjudicationsService {
       chargeNumber,
     )
 
-    const prisoner = await new PrisonApiClient(token).getPrisonerDetails(
+    const prisoner = await new PrisonerSearchClient(token).getPrisoner(
       adjudicationData.reportedAdjudication.prisonerNumber,
     )
 
@@ -1305,7 +1306,7 @@ export default class ReportedAdjudicationsService {
     const token = await this.hmppsAuthClient.getSystemClientToken(user.username)
     const [movementInfo, prisoner] = await Promise.all([
       new PrisonApiClient(token).getMovementByOffender(prisonerNo),
-      new PrisonApiClient(user.token).getPrisonerDetails(prisonerNo),
+      new PrisonerSearchClient(token).getPrisoner(prisonerNo),
     ])
     const timestamp = moment(dateTimeOfDiscovery)
     const moveToOverrideAgencyIdList = movementInfo.filter(
