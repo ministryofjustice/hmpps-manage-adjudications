@@ -41,10 +41,9 @@ beforeEach(() => {
     }),
   ]
 
-  const locations = testData.residentialLocations()
+  const locations = testData.wings()
   reportedAdjudicationsService.getAdjudicationDISFormData.mockResolvedValue(adjudicationResponse)
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  locationService.getLocationsForUser.mockResolvedValue(locations as any)
+  locationService.getLocationsForUser.mockResolvedValue(locations)
 })
 
 afterEach(() => {
@@ -71,7 +70,7 @@ describe('GET /issue-DIS1-2', () => {
           adjudicationUrls.confirmDISFormsIssued.urls.filter({
             fromDate: '04/12/2022',
             toDate: '06/12/2022',
-            locationId: '722174',
+            locationId: 'location-2',
           }),
         )
         .expect('Content-Type', /html/)
@@ -113,16 +112,16 @@ describe('POST /issue-DIS1-2', () => {
   it('should use correct filter parameters from form - with location', () => {
     return request(app)
       .post(adjudicationUrls.confirmDISFormsIssued.root)
-      .send({ fromDate: { date: '04/12/2022' }, toDate: { date: '06/12/2022' }, locationId: 722174 })
+      .send({ fromDate: { date: '04/12/2022' }, toDate: { date: '06/12/2022' }, locationId: 'location-2' })
       .expect(
         'Location',
-        `${adjudicationUrls.confirmDISFormsIssued.root}?fromDate=04%2F12%2F2022&toDate=06%2F12%2F2022&locationId=722174`,
+        `${adjudicationUrls.confirmDISFormsIssued.root}?fromDate=04%2F12%2F2022&toDate=06%2F12%2F2022&locationId=location-2`,
       )
   })
   it('should cause validation error if toDate is before fromDate', () => {
     return request(app)
       .post(adjudicationUrls.confirmDISFormsIssued.root)
-      .send({ fromDate: { date: '06/12/2022' }, toDate: { date: '04/12/2022' }, locationId: 722174 })
+      .send({ fromDate: { date: '06/12/2022' }, toDate: { date: '04/12/2022' }, locationId: 'location-2' })
       .expect(res => {
         expect(res.text).toContain('Enter a date that is before or the same as the ‘date to’')
       })

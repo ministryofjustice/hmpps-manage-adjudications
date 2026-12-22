@@ -1,5 +1,4 @@
 import HmppsAuthClient from '../data/hmppsAuthClient'
-import PrisonApiClient from '../data/prisonApiClient'
 import LocationsInsidePrisonApiClient from '../data/locationsInsidePrisonApiClient'
 import { Location, AgencyId, Agency, IncidentLocation, LocationsApiLocation } from '../data/PrisonLocationResult'
 import { User } from '../data/hmppsManageUsersClient'
@@ -13,11 +12,22 @@ export default class LocationService {
     return new PrisonRegisterApi(token).getAgency(agencyId)
   }
 
+  /** The wings of the user's active caseload, by name */
   async getLocationsForUser(user: User): Promise<Location[]> {
+    const prisonId = user.meta?.caseLoadId ?? user.activeCaseLoadId
+    if (!prisonId) return []
     const token = await this.hmppsAuthClient.getSystemClientToken(user.username)
-    const locations = await new PrisonApiClient(token).getUsersLocations()
-    // This removes the first entry in the response (which is usually the prison as a whole), we don't need it here
-    return locations.filter(loc => loc.locationId > 0)
+    const wings = await new LocationsInsidePrisonApiClient(token).getResidentialFirstLevel(prisonId)
+    return wings
+      .map(wing => ({
+        locationUuid: wing.locationId,
+        locationPrefix: `${prisonId}-${wing.locationCode}`,
+        userDescription: wing.localName || wing.locationCode,
+        agencyId: prisonId,
+      }))
+      .sort((a, b) =>
+        a.userDescription.localeCompare(b.userDescription, 'en', { ignorePunctuation: true, numeric: true }),
+      )
   }
 
   async getIncidentLocation(dpsLocationId: string, user: User): Promise<LocationsApiLocation> {

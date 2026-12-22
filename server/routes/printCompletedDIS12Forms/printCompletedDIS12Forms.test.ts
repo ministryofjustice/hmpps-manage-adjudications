@@ -42,10 +42,9 @@ beforeEach(() => {
     }),
   ]
 
-  const locations = testData.residentialLocations()
+  const locations = testData.wings()
   reportedAdjudicationsService.getAdjudicationDISFormData.mockResolvedValue(adjudicationResponse)
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  locationService.getLocationsForUser.mockResolvedValue(locations as any)
+  locationService.getLocationsForUser.mockResolvedValue(locations)
 })
 
 afterEach(() => {
@@ -72,7 +71,7 @@ describe('GET /print-completed-DIS-forms', () => {
           adjudicationUrls.printCompletedDisForms.urls.filter({
             fromDate: '06/12/2022',
             toDate: '07/12/2022',
-            locationId: '25655',
+            locationId: 'location-2',
             issueStatus: allIssueStatuses,
           }),
         )
@@ -122,12 +121,12 @@ describe('POST /issue-DIS1-2', () => {
       .send({
         fromDate: { date: '04/12/2022' },
         toDate: { date: '06/12/2022' },
-        locationId: 722174,
+        locationId: 'location-2',
         issueStatus: allIssueStatuses,
       })
       .expect(
         'Location',
-        `${adjudicationUrls.printCompletedDisForms.root}?fromDate=04%2F12%2F2022&toDate=06%2F12%2F2022&locationId=722174&issueStatus=ISSUED&issueStatus=NOT_ISSUED`,
+        `${adjudicationUrls.printCompletedDisForms.root}?fromDate=04%2F12%2F2022&toDate=06%2F12%2F2022&locationId=location-2&issueStatus=ISSUED&issueStatus=NOT_ISSUED`,
       )
   })
   it('should use correct filter parameters from form - with just ISSUED', () => {
@@ -136,12 +135,12 @@ describe('POST /issue-DIS1-2', () => {
       .send({
         fromDate: { date: '04/12/2022' },
         toDate: { date: '06/12/2022' },
-        locationId: 722174,
+        locationId: 'location-2',
         issueStatus: IssueStatus.ISSUED,
       })
       .expect(
         'Location',
-        `${adjudicationUrls.printCompletedDisForms.root}?fromDate=04%2F12%2F2022&toDate=06%2F12%2F2022&locationId=722174&issueStatus=ISSUED`,
+        `${adjudicationUrls.printCompletedDisForms.root}?fromDate=04%2F12%2F2022&toDate=06%2F12%2F2022&locationId=location-2&issueStatus=ISSUED`,
       )
   })
   it('should use correct filter parameters from form - with just NOT_ISSUED', () => {
@@ -150,12 +149,12 @@ describe('POST /issue-DIS1-2', () => {
       .send({
         fromDate: { date: '04/12/2022' },
         toDate: { date: '06/12/2022' },
-        locationId: 722174,
+        locationId: 'location-2',
         issueStatus: IssueStatus.NOT_ISSUED,
       })
       .expect(
         'Location',
-        `${adjudicationUrls.printCompletedDisForms.root}?fromDate=04%2F12%2F2022&toDate=06%2F12%2F2022&locationId=722174&issueStatus=NOT_ISSUED`,
+        `${adjudicationUrls.printCompletedDisForms.root}?fromDate=04%2F12%2F2022&toDate=06%2F12%2F2022&locationId=location-2&issueStatus=NOT_ISSUED`,
       )
   })
   it('should cause validation error if toDate is before fromDate', () => {
@@ -164,7 +163,7 @@ describe('POST /issue-DIS1-2', () => {
       .send({
         fromDate: { date: '06/12/2022' },
         toDate: { date: '04/12/2022' },
-        locationId: 722174,
+        locationId: 'location-2',
         issueStatus: allIssueStatuses,
       })
       .expect(res => {

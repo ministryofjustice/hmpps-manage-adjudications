@@ -53,5 +53,16 @@ describe('locationInsidePrisonApiClient', () => {
       const output = await client.getAdjudicationLocations('MDI')
       expect(output).toEqual(locations)
     })
+
+    it('getResidentialFirstLevel asks for the prison’s wings', async () => {
+      const wings = [{ locationId: 'wing-a', locationCode: 'A', localName: 'Anglia Wing' }]
+      fakeLocationsInsidePrisonApi
+        .get('/locations/prison/GMI/residential-first-level')
+        .matchHeader('authorization', `Bearer ${token}`)
+        .reply(200, wings)
+
+      const output = await client.getResidentialFirstLevel('GMI')
+      expect(output).toEqual(wings)
+    })
   })
 })

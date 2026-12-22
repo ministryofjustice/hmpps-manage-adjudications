@@ -49,7 +49,7 @@
                   label: {
                     text: 'Residential location'
                   },
-                  items: params.locations | toSelect('locationId', 'userDescription', params.filter.locationId, null, 'description' ),
+                  items: params.locations | toSelect('locationUuid', 'userDescription', params.filter.locationId, null, 'description' ),
                   attributes: {
                     "data-qa": "locationId"
                   }

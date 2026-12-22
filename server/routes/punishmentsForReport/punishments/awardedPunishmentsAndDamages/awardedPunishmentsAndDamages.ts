@@ -13,7 +13,7 @@ import {
   uiAwardedPunishmentsAndDamagesFilterFromRequest,
 } from '../../../../utils/adjudicationFilterHelper'
 import LocationService from '../../../../services/locationService'
-import { PrisonLocation } from '../../../../data/PrisonLocationResult'
+import { Location } from '../../../../data/PrisonLocationResult'
 import UserService from '../../../../services/userService'
 
 export default class AwardedPunishmentsAndDamagesRoutes {
@@ -27,7 +27,7 @@ export default class AwardedPunishmentsAndDamagesRoutes {
     req: Request,
     res: Response,
     filter: AwardedPunishmentsAndDamagesUiFilter,
-    possibleLocations: PrisonLocation[],
+    possibleLocations: Location[],
     results: AwardedPunishmentsAndDamages[],
     errors: FormError[],
   ): Promise<void> => {

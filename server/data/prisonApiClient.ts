@@ -3,7 +3,6 @@ import type { Readable } from 'stream'
 import logger from '../../logger'
 import config from '../config'
 import RestClient from './restClient'
-import { Location } from './PrisonLocationResult'
 import { SecondaryLanguage } from './SecondaryLanguageResult'
 
 export interface DamageObligation {
@@ -50,12 +49,6 @@ export default class PrisonApiClient {
   async getPreferredLanguage(prisonerNumber: string): Promise<string | undefined> {
     const { language } = await this.restClient.get<{ language?: string }>({ path: `/api/offenders/${prisonerNumber}` })
     return language
-  }
-
-  async getUsersLocations(): Promise<Location[]> {
-    return this.restClient.get({
-      path: `/api/users/me/locations`,
-    })
   }
 
   async getSecondaryLanguages(bookingId: number): Promise<SecondaryLanguage[]> {

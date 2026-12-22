@@ -18,14 +18,9 @@ context('Confirm DIS forms have been issued', () => {
     cy.task('reset')
     cy.task('stubSignIn')
     cy.task('stubAuthUser')
-    cy.task('stubGetUsersLocations', [
-      {
-        locationId: 27102,
-        agencyId: 'MDI',
-        locationPrefix: 'MDI-MCASU',
-        userDescription: 'Segregation MPU',
-      },
-    ])
+    cy.task('stubGetResidentialFirstLevel', {
+      response: [{ locationId: 'location-4', locationCode: 'MCASU', localName: 'Segregation MPU' }],
+    })
     cy.task('stubGetUserFromUsername', {
       username: 'TEST_GEN',
       response: testData.userFromUsername('TEST_GEN'),
@@ -250,7 +245,7 @@ context('Confirm DIS forms have been issued', () => {
     // the data returned once the filter has been set
     cy.task('stubGetIssueDataDiscDate', {
       response: { reportedAdjudications: response },
-      filter: { fromDate: '2022-12-04', toDate: '2022-12-06', locationId: 27102 },
+      filter: { fromDate: '2022-12-04', toDate: '2022-12-06', locationId: 'location-4' },
     })
     cy.visit(adjudicationUrls.confirmDISFormsIssued.root)
     const confirmDISFormsIssued: ConfirmDISFormsIssuedPage = Page.verifyOnPage(ConfirmDISFormsIssuedPage)
@@ -264,7 +259,7 @@ context('Confirm DIS forms have been issued', () => {
     filter.applyButton().click()
     cy.location().should(loc => {
       expect(loc.pathname).to.eq(adjudicationUrls.confirmDISFormsIssued.root)
-      expect(loc.search).to.eq('?fromDate=04%2F12%2F2022&toDate=06%2F12%2F2022&locationId=27102')
+      expect(loc.search).to.eq('?fromDate=04%2F12%2F2022&toDate=06%2F12%2F2022&locationId=location-4')
     })
     confirmDISFormsIssued
       .resultsTable()

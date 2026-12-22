@@ -114,7 +114,8 @@ export const uiAdjudicationHistoryFilterFromRequest = (req: Request): Adjudicati
 
 export type AwardedPunishmentsAndDamagesFilter = {
   hearingDate: string
-  locationId: string | number
+  /** DPS location ID of the wing */
+  locationId: string
 }
 
 export type AwardedPunishmentsAndDamagesUiFilter = {
@@ -150,7 +151,7 @@ export const awardedPunishmentsAndDamagesFilterFromUiFilter = (
 ): AwardedPunishmentsAndDamagesFilter => {
   return {
     hearingDate: datePickerToApi(filter.hearingDate),
-    locationId: (filter.locationId && Number(filter.locationId)) || null,
+    locationId: filter.locationId || null,
   }
 }
 
@@ -167,7 +168,7 @@ export const fillInDefaults = (uiFilter: UiFilter): UiFilter => {
 }
 
 // Same as fillInDefaults r.e. dates
-// LocationId defaults to null, api interprets as all locations
+// The wing defaults to null, meaning every wing
 export const fillInDISFormFilterDefaults = (DISUiFilter: DISUiFilter): DISUiFilter => {
   return {
     fromDate: DISUiFilter.fromDate || momentDateToDatePicker(moment().subtract(2, 'days')),
@@ -259,7 +260,7 @@ export const DISFormfilterFromUiFilter = (filter: DISUiFilter) => {
   return {
     fromDate: datePickerDateToMoment(filter.fromDate),
     toDate: datePickerDateToMoment(filter.toDate),
-    locationId: (filter.locationId && Number(filter.locationId)) || null,
+    locationId: filter.locationId || null,
   }
 }
 
@@ -287,7 +288,7 @@ export const printDISFormfilterFromUiFilter = (filter: PrintDISFormsUiFilter) =>
   return {
     fromDate: datePickerDateToMoment(filter.fromDate),
     toDate: datePickerDateToMoment(filter.toDate),
-    locationId: (filter.locationId && Number(filter.locationId)) || null,
+    locationId: filter.locationId || null,
     issueStatus: filter.issueStatus || allIssueStatuses,
   }
 }

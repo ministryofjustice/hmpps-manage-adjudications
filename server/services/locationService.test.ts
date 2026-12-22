@@ -5,12 +5,13 @@ import TestData from '../routes/testutils/testData'
 
 const getLocations = jest.fn()
 const getAdjudicationLocations = jest.fn()
+const getResidentialFirstLevel = jest.fn()
 const testData = new TestData()
 
 jest.mock('../data/hmppsAuthClient')
 jest.mock('../data/locationsInsidePrisonApiClient', () => {
   return jest.fn().mockImplementation(() => {
-    return { getLocations, getAdjudicationLocations }
+    return { getLocations, getAdjudicationLocations, getResidentialFirstLevel }
   })
 })
 
@@ -456,6 +457,37 @@ describe('locationService', () => {
       await service.getIncidentLocations('WRI', user)
 
       expect(LocationsInsidePrisonApiClient).toHaveBeenCalledWith(token)
+    })
+  })
+
+  describe('getLocationsForUser', () => {
+    it('lists the wings of the user’s active caseload by name, with the prison in front of each prefix', async () => {
+      getResidentialFirstLevel.mockResolvedValue([
+        { locationId: 'wing-s', locationCode: 'S', localName: 'Saxon Wing' },
+        { locationId: 'wing-a', locationCode: 'A', localName: 'Anglia Wing' },
+        { locationId: 'wing-h', locationCode: 'H' },
+        { locationId: 'wing-10', locationCode: '10', localName: 'Houseblock 10' },
+        { locationId: 'wing-2', locationCode: '2', localName: 'Houseblock 2' },
+      ])
+
+      const result = await service.getLocationsForUser({ ...user, meta: { caseLoadId: 'GMI' } } as typeof user)
+
+      expect(getResidentialFirstLevel).toHaveBeenCalledWith('GMI')
+      expect(LocationsInsidePrisonApiClient).toHaveBeenCalledWith(token)
+      expect(result).toEqual([
+        { locationUuid: 'wing-a', locationPrefix: 'GMI-A', userDescription: 'Anglia Wing', agencyId: 'GMI' },
+        { locationUuid: 'wing-h', locationPrefix: 'GMI-H', userDescription: 'H', agencyId: 'GMI' },
+        { locationUuid: 'wing-2', locationPrefix: 'GMI-2', userDescription: 'Houseblock 2', agencyId: 'GMI' },
+        { locationUuid: 'wing-10', locationPrefix: 'GMI-10', userDescription: 'Houseblock 10', agencyId: 'GMI' },
+        { locationUuid: 'wing-s', locationPrefix: 'GMI-S', userDescription: 'Saxon Wing', agencyId: 'GMI' },
+      ])
+    })
+
+    it('lists no wings for a user with no active caseload', async () => {
+      const result = await service.getLocationsForUser({ ...user, meta: undefined, activeCaseLoadId: undefined })
+
+      expect(result).toEqual([])
+      expect(getResidentialFirstLevel).not.toHaveBeenCalled()
     })
   })
 })
