@@ -1656,6 +1656,9 @@ export default class ReportedAdjudicationsService {
         filter,
         pageRequest,
       )
+    } else if (agencyIds.length === 0) {
+      // Both prison lookups failed, so there is no prison to search. The page says the history may be incomplete
+      return { size: pageRequest.size, number: pageRequest.number, totalElements: 0, content: [] }
     } else {
       results = await new ManageAdjudicationsSystemTokensClient(token, user).getPrisonerAdjudicationHistory(
         prisoner.bookingId,

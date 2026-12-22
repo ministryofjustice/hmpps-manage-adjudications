@@ -1970,6 +1970,17 @@ describe('reportedAdjudicationsService', () => {
         pageRequest,
       )
     })
+    it('does not search the current booking when there is no prison to search', async () => {
+      const result = await service.getAdjudicationHistory(
+        prisoner,
+        [],
+        { bookingType: AdjudicationHistoryBookingType.CURRENT, status: allStatuses },
+        pageRequest,
+        user,
+      )
+      expect(getPrisonerAdjudicationHistory).not.toHaveBeenCalled()
+      expect(result).toEqual({ size: 20, number: 1, totalElements: 0, content: [] })
+    })
     it('calls the all bookings endpoint if user selects all bookings', async () => {
       getPrisonerAdjudicationHistoryAllBookings.mockResolvedValue({
         size: 20,
