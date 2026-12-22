@@ -2,6 +2,7 @@ import { defineConfig } from 'cypress'
 
 import { resetStubs, getSentAuditEvents } from './integration_tests/mockApis/wiremock'
 import prisonApi from './integration_tests/mockApis/prisonApi'
+import communicationNeedsApi from './integration_tests/mockApis/communicationNeedsApi'
 import prisonRegisterApi from './integration_tests/mockApis/prisonRegisterApi'
 import locationsInsidePrisonApi from './integration_tests/mockApis/locationsInsidePrisonApi'
 import curiousApi from './integration_tests/mockApis/curiousApi'
@@ -107,6 +108,7 @@ export default defineConfig({
         stubPrisonerSearchPing: status => prisonerSearch.stubPing(status),
         stubPermissionsApiPing: status => permissionsApi.stubPing(status),
         stubPrisonApiPing: status => prisonApi.stubPing(status),
+        stubCommunicationNeedsApiPing: status => communicationNeedsApi.stubPing(status),
         stubPrisonRegisterApiPing: status => prisonRegisterApi.stubPrisonRegisterApiPing(status),
         stubLocationsInsidePrisonApiPing: status => locationsInsidePrisonApi.stubPing(status),
         stubAdjudicationsPing: status => adjudications.stubPing(status),
@@ -116,7 +118,7 @@ export default defineConfig({
         stubGetAdjudicationLocations: locationsInsidePrisonApi.stubGetAdjudicationLocations,
         stubGetLocation: locationsInsidePrisonApi.stubGetLocation,
         stubGetAgency: prisonRegisterApi.stubPrisonRegisterMockAgency,
-        stubGetSecondaryLanguages: prisonApi.stubGetSecondaryLanguages,
+        stubGetCommunicationNeeds: communicationNeedsApi.stubGetCommunicationNeeds,
         stubGetBatchPrisonerDetails: prisonApi.stubGetBatchPrisonerDetails,
         stubGetUsersLocations: prisonApi.stubGetUsersLocations,
         stubGetPrisonersAlerts: alertApi.stubGetPrisonersAlerts,

@@ -2,7 +2,6 @@ import moment from 'moment'
 import type { PermissionsService } from '@ministryofjustice/hmpps-prison-permissions-lib'
 import ReportedAdjudicationsService from './reportedAdjudicationsService'
 
-import PrisonApiClient from '../data/prisonApiClient'
 import ManageAdjudicationsSystemTokensClient from '../data/manageAdjudicationsSystemTokensClient'
 import HmppsAuthClient from '../data/hmppsAuthClient'
 import CuriousApiService from './curiousApiService'
@@ -28,12 +27,12 @@ import UserService from './userService'
 import { LocationsApiLocation } from '../data/PrisonLocationResult'
 import HighProfilePrisonerService from './highProfilePrisonerService'
 import config from '../config'
+import { CommunicationNeedsApi } from '../data/communicationNeedsApi'
 
 const testData = new TestData()
 
 const getPrisoner = jest.fn()
-const getPreferredLanguage = jest.fn()
-const getSecondaryLanguages = jest.fn()
+const getLanguages = jest.fn()
 const getReportedAdjudication = jest.fn()
 const getNeurodiversitiesForReport = jest.fn()
 const getBatchPrisonerDetails = jest.fn()
@@ -61,8 +60,6 @@ jest.mock('../data/hmppsManageUsersClient')
 jest.mock('../data/prisonApiClient', () => {
   return jest.fn().mockImplementation(() => {
     return {
-      getPreferredLanguage,
-      getSecondaryLanguages,
       getBatchPrisonerDetails,
       getMovementByOffender,
       getDamageObligation,
@@ -70,6 +67,9 @@ jest.mock('../data/prisonApiClient', () => {
     }
   })
 })
+jest.mock('../data/communicationNeedsApi', () => ({
+  CommunicationNeedsApi: jest.fn().mockImplementation(() => ({ getLanguages })),
+}))
 jest.mock('../data/prisonerSearchClient', () => {
   return jest.fn().mockImplementation(() => {
     return { getPrisoner }
@@ -311,24 +311,10 @@ describe('reportedAdjudicationsService', () => {
             lastName: 'SMITH',
           }),
         )
-        getPreferredLanguage.mockResolvedValue('Spanish')
-
-        getSecondaryLanguages.mockResolvedValue([
-          {
-            code: 'SPA',
-            description: 'Spanish',
-            canRead: true,
-            canWrite: false,
-            canSpeak: true,
-          },
-          {
-            code: 'GER',
-            description: 'German',
-            canRead: true,
-            canWrite: false,
-            canSpeak: false,
-          },
-        ])
+        getLanguages.mockResolvedValue({
+          preferredSpokenLanguage: 'Spanish',
+          secondaryLanguages: ['Spanish', 'German'],
+        })
 
         getNeurodiversitiesForReport.mockResolvedValue(['Hearing impairment', 'Visual impairment'])
       })
@@ -368,9 +354,9 @@ describe('reportedAdjudicationsService', () => {
 
         expect(ManageAdjudicationsSystemTokensClient).toHaveBeenCalledWith(token, user)
         expect(getReportedAdjudication).toHaveBeenCalledWith('123')
-        expect(PrisonApiClient).toHaveBeenCalledWith(token)
+        expect(CommunicationNeedsApi).toHaveBeenCalledWith(token)
         expect(getPrisoner).toHaveBeenCalledWith('A1234AA')
-        expect(getPreferredLanguage).toHaveBeenCalledWith('A1234AA')
+        expect(getLanguages).toHaveBeenCalledWith('A1234AA')
         expect(getNeurodiversitiesForReport).toHaveBeenCalledWith('A1234AA', token)
       })
     })
@@ -390,8 +376,7 @@ describe('reportedAdjudicationsService', () => {
             lastName: 'SMITH',
           }),
         )
-        getPreferredLanguage.mockResolvedValue('English')
-        getSecondaryLanguages.mockResolvedValue([])
+        getLanguages.mockResolvedValue({ preferredSpokenLanguage: 'English', secondaryLanguages: [] })
       })
 
       it('returns the correct data', async () => {
@@ -1705,7 +1690,7 @@ describe('reportedAdjudicationsService', () => {
           prisonId: 'MDI',
           localName: 'Adjudication room',
         } as LocationsApiLocation)
-        getSecondaryLanguages.mockResolvedValue([])
+        getLanguages.mockResolvedValue({ secondaryLanguages: [] })
         getReportedAdjudication.mockResolvedValue({
           reportedAdjudication: testData.reportedAdjudication({
             chargeNumber: '123',

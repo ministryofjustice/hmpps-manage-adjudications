@@ -3,6 +3,7 @@ import { ConfirmedOnReportChangedData, ConfirmedOnReportData, DIS7Data } from '.
 import HmppsAuthClient from '../data/hmppsAuthClient'
 import PrisonApiClient, { OffenderBannerInfo } from '../data/prisonApiClient'
 import PrisonerSearchClient from '../data/prisonerSearchClient'
+import { CommunicationNeedsApi } from '../data/communicationNeedsApi'
 import ManageAdjudicationsSystemTokensClient, {
   AgencyReportCounts,
   Dis5AdjudicationsAndMoneyPrintSupport,
@@ -293,15 +294,14 @@ export default class ReportedAdjudicationsService {
     const prisoner = await new PrisonerSearchClient(token).getPrisoner(
       adjudicationData.reportedAdjudication.prisonerNumber,
     )
-    const [preferredLanguage, secondaryLanguages, prisonerNeurodiversities, currentLocation] = await Promise.all([
-      new PrisonApiClient(token).getPreferredLanguage(adjudicationData.reportedAdjudication.prisonerNumber),
-      new PrisonApiClient(token).getSecondaryLanguages(prisoner.bookingId),
+    const [languages, prisonerNeurodiversities, currentLocation] = await Promise.all([
+      new CommunicationNeedsApi(token).getLanguages(adjudicationData.reportedAdjudication.prisonerNumber),
       this.curiousApiService.getNeurodiversitiesForReport(adjudicationData.reportedAdjudication.prisonerNumber, token),
       this.getCurrentLocationForForms(prisoner, user),
     ])
 
-    const prisonerPreferredNonEnglishLanguage = getNonEnglishLanguage(preferredLanguage)
-    const prisonerOtherLanguages = secondaryLanguages?.map(l => l.description)
+    const prisonerPreferredNonEnglishLanguage = getNonEnglishLanguage(languages.preferredSpokenLanguage)
+    const prisonerOtherLanguages = languages.secondaryLanguages
 
     const location = await this.locationService.getIncidentLocation(
       adjudicationData.reportedAdjudication.incidentDetails.locationUuid,
