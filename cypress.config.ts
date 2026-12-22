@@ -112,7 +112,7 @@ export default defineConfig({
         stubLocationsInsidePrisonApiPing: status => locationsInsidePrisonApi.stubPing(status),
         stubAdjudicationsPing: status => adjudications.stubPing(status),
         stubFEComponentsAPIPing: status => feComponent.stubPing(status),
-        stubGetPrisonerDetails: prisonApi.stubGetPrisonerDetails,
+        stubGetPrisonerDetails: prisonerSearch.stubGetPrisonerDetails,
         stubGetLocations: locationsInsidePrisonApi.stubGetLocations,
         stubGetAdjudicationLocations: locationsInsidePrisonApi.stubGetAdjudicationLocations,
         stubGetLocation: locationsInsidePrisonApi.stubGetLocation,

@@ -31,7 +31,8 @@ import config from '../config'
 
 const testData = new TestData()
 
-const getPrisonerDetails = jest.fn()
+const getPrisoner = jest.fn()
+const getPreferredLanguage = jest.fn()
 const getSecondaryLanguages = jest.fn()
 const getReportedAdjudication = jest.fn()
 const getNeurodiversitiesForReport = jest.fn()
@@ -61,12 +62,17 @@ jest.mock('../data/hmppsManageUsersClient')
 jest.mock('../data/prisonApiClient', () => {
   return jest.fn().mockImplementation(() => {
     return {
-      getPrisonerDetails,
+      getPreferredLanguage,
       getSecondaryLanguages,
       getBatchPrisonerDetails,
       getDamageObligation,
       getBalances,
     }
+  })
+})
+jest.mock('../data/prisonerSearchClient', () => {
+  return jest.fn().mockImplementation(() => {
+    return { getPrisoner }
   })
 })
 jest.mock('../data/personLocationApi', () => ({
@@ -309,14 +315,14 @@ describe('reportedAdjudicationsService', () => {
           }),
         })
 
-        getPrisonerDetails.mockResolvedValue(
+        getPrisoner.mockResolvedValue(
           testData.prisonerResultSummary({
             offenderNo: 'A1234AA',
             firstName: 'JOHN',
             lastName: 'SMITH',
-            language: 'Spanish',
           }),
         )
+        getPreferredLanguage.mockResolvedValue('Spanish')
 
         getSecondaryLanguages.mockResolvedValue([
           {
@@ -374,7 +380,8 @@ describe('reportedAdjudicationsService', () => {
         expect(ManageAdjudicationsSystemTokensClient).toHaveBeenCalledWith(token, user)
         expect(getReportedAdjudication).toHaveBeenCalledWith('123')
         expect(PrisonApiClient).toHaveBeenCalledWith(token)
-        expect(getPrisonerDetails).toHaveBeenCalledWith('A1234AA')
+        expect(getPrisoner).toHaveBeenCalledWith('A1234AA')
+        expect(getPreferredLanguage).toHaveBeenCalledWith('A1234AA')
         expect(getNeurodiversitiesForReport).toHaveBeenCalledWith('A1234AA', token)
       })
     })
@@ -387,13 +394,14 @@ describe('reportedAdjudicationsService', () => {
             prisonerNumber: 'A1234AA',
           }),
         })
-        getPrisonerDetails.mockResolvedValue(
+        getPrisoner.mockResolvedValue(
           testData.prisonerResultSummary({
             offenderNo: 'A1234AA',
             firstName: 'JOHN',
             lastName: 'SMITH',
           }),
         )
+        getPreferredLanguage.mockResolvedValue('English')
         getSecondaryLanguages.mockResolvedValue([])
       })
 
@@ -1305,7 +1313,7 @@ describe('reportedAdjudicationsService', () => {
 
     beforeEach(() => {
       locationService.getAgency.mockResolvedValue(leeds)
-      getPrisonerDetails.mockResolvedValue(testData.simplePrisoner('A1234AA', 'Harry', 'Potter', '1-2-015'))
+      getPrisoner.mockResolvedValue(testData.simplePrisoner('A1234AA', 'Harry', 'Potter', '1-2-015'))
     })
 
     it.each([
@@ -1362,7 +1370,7 @@ describe('reportedAdjudicationsService', () => {
     it('if the user is based in the agency where the adjudication was created', async () => {
       locationService.getAgency.mockResolvedValue(leeds)
       getPeriodsInCustody.mockResolvedValue(movedFromMoorlandToLeeds)
-      getPrisonerDetails.mockResolvedValue(testData.simplePrisoner('G6123VU', 'Harry', 'Potter', '1-2-015'))
+      getPrisoner.mockResolvedValue(testData.simplePrisoner('G6123VU', 'Harry', 'Potter', '1-2-015'))
 
       const reportedAdjudication = testData.reportedAdjudication({
         chargeNumber: '123',
@@ -1384,7 +1392,7 @@ describe('reportedAdjudicationsService', () => {
       ['the Person Location API has a problem', () => getPeriodsInCustody.mockRejectedValue(new Error('Error'))],
     ])('if the user is based in the agency where the adjudication was created, but %s', async (_, mockPeriods) => {
       mockPeriods()
-      getPrisonerDetails.mockResolvedValue(testData.simplePrisoner('G6123VU', 'Harry', 'Potter', '1-2-015'))
+      getPrisoner.mockResolvedValue(testData.simplePrisoner('G6123VU', 'Harry', 'Potter', '1-2-015'))
 
       const reportedAdjudication = testData.reportedAdjudication({
         chargeNumber: '123',
@@ -1548,7 +1556,7 @@ describe('reportedAdjudicationsService', () => {
         ['a high-profile prisoner in the user’s caseloads', prisonerAt('MDI'), '1-2-015'],
         ['any other prisoner outside the user’s caseloads', prisonerAt('LEI', 'A1234AA'), '1-2-015'],
       ])('shows the right location for %s', async (_, prisoner, expectedLocation) => {
-        getPrisonerDetails.mockResolvedValue(prisoner)
+        getPrisoner.mockResolvedValue(prisoner)
 
         const result = await service.getPrisonerDetails(prisoner.offenderNo, userWithCaseLoads)
 
@@ -1571,7 +1579,7 @@ describe('reportedAdjudicationsService', () => {
       })
 
       it('does not name the prison or the date while the prisoner is outside the user’s caseloads', async () => {
-        getPrisonerDetails.mockResolvedValue(prisonerAt('LEI'))
+        getPrisoner.mockResolvedValue(prisonerAt('LEI'))
 
         const result = await service.getTransferBannerInfo(transferredReport, userWithCaseLoads)
 
@@ -1579,7 +1587,7 @@ describe('reportedAdjudicationsService', () => {
       })
 
       it('names the prison for any other prisoner outside the user’s caseloads', async () => {
-        getPrisonerDetails.mockResolvedValue(prisonerAt('LEI', 'A1234AA'))
+        getPrisoner.mockResolvedValue(prisonerAt('LEI', 'A1234AA'))
 
         const result = await service.getTransferBannerInfo(
           { ...transferredReport, prisonerNumber: 'A1234AA' },
@@ -1590,7 +1598,7 @@ describe('reportedAdjudicationsService', () => {
       })
 
       it('names the prison once the prisoner is back in the user’s caseloads', async () => {
-        getPrisonerDetails.mockResolvedValue(prisonerAt('MDI'))
+        getPrisoner.mockResolvedValue(prisonerAt('MDI'))
 
         const result = await service.getTransferBannerInfo(transferredReport, userWithCaseLoads)
 
@@ -1760,7 +1768,7 @@ describe('reportedAdjudicationsService', () => {
           ['hides nothing in the user’s caseloads', prisonerAt('MDI'), notRestricted('MDI')],
           ['hides nothing for any other prisoner', prisonerAt('LEI', 'A1234AA'), notRestricted('LEI')],
         ])('%s', async (__, prisoner, expectedLocation) => {
-          getPrisonerDetails.mockResolvedValue(prisoner)
+          getPrisoner.mockResolvedValue(prisoner)
 
           expect(await getDetails()).toEqual(
             expect.objectContaining({

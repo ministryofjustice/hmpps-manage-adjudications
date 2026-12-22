@@ -7,6 +7,8 @@ const url = 'http://localhost:9091/__admin'
  * https://wiremock.org/docs/standalone/admin-api-reference/#tag/Stub-Mappings/operation/createNewStubMapping
  */
 interface Mapping {
+  /** 1 is the highest; WireMock's default is 5 */
+  priority?: number
   request?: {
     method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE'
     queryParameters?: Record<string, { equalTo: string } | { matches: string }>

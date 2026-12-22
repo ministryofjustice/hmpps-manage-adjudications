@@ -2,7 +2,7 @@ import { Expose } from 'class-transformer'
 
 type AssignedLivingUnit = {
   agencyId: string
-  locationId: number
+  locationId?: number
   description: string
   agencyName: string
 }
@@ -15,6 +15,8 @@ type SentenceDetail = {
   nonParoleDate: string
 }
 
+// The prisoner as the rest of the service uses it. The shape is Prison API's; the data comes from Prisoner Search
+// (see toPrisonerResult in prisonerSearchClient.ts)
 export default class PrisonerResult {
   @Expose()
   offenderNo: string
@@ -32,10 +34,7 @@ export default class PrisonerResult {
   assignedLivingUnitDesc?: string
 
   @Expose()
-  categoryCode: string
-
-  @Expose()
-  language: string
+  categoryCode?: string
 
   @Expose()
   dateOfBirth: string

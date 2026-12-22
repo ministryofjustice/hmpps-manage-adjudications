@@ -109,4 +109,52 @@ describe('prisonerSearchClient', () => {
       })
     })
   })
+
+  describe('getPrisoner', () => {
+    it('returns the prisoner in the shape the service uses, keeping the booking ID', async () => {
+      fakePrisonerSearchApi.get('/prisoner/A1234AA').matchHeader('authorization', `Bearer ${token}`).reply(200, {
+        prisonerNumber: 'A1234AA',
+        bookingId: '1201234',
+        firstName: 'JOHN',
+        lastName: 'SMITH',
+        dateOfBirth: '2005-01-01',
+        gender: 'Male',
+        prisonId: 'MDI',
+        prisonName: 'Moorland (HMP & YOI)',
+        cellLocation: '1-2-015',
+        nonParoleDate: '2030-03-04',
+        category: 'C',
+      })
+
+      const prisoner = await client.getPrisoner('A1234AA')
+
+      expect(prisoner).toEqual({
+        offenderNo: 'A1234AA',
+        bookingId: 1201234,
+        firstName: 'JOHN',
+        lastName: 'SMITH',
+        dateOfBirth: '2005-01-01',
+        physicalAttributes: { gender: 'Male' },
+        agencyId: 'MDI',
+        assignedLivingUnit: { agencyId: 'MDI', agencyName: 'Moorland (HMP & YOI)', description: '1-2-015' },
+        sentenceDetail: { nonParoleDate: '2030-03-04' },
+      })
+    })
+
+    it('leaves out the booking ID when Prisoner Search has none', async () => {
+      fakePrisonerSearchApi.get('/prisoner/A1234AA').reply(200, { prisonerNumber: 'A1234AA', prisonId: 'OUT' })
+
+      const prisoner = await client.getPrisoner('A1234AA')
+
+      expect(prisoner.bookingId).toBeUndefined()
+      expect(prisoner.agencyId).toEqual('OUT')
+      expect(prisoner.assignedLivingUnit.description).toBeUndefined()
+    })
+
+    it('passes on an error, such as a prisoner that is not found', async () => {
+      fakePrisonerSearchApi.get('/prisoner/A1234AA').reply(404)
+
+      await expect(client.getPrisoner('A1234AA')).rejects.toMatchObject({ status: 404 })
+    })
+  })
 })

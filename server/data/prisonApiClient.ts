@@ -48,20 +48,19 @@ export default class PrisonApiClient {
     }) as Promise<Readable>
   }
 
-  async getPrisonerDetails(prisonerNumber: string): Promise<PrisonerResult> {
-    const result = await this.restClient.get<PrisonerResult>({
-      path: `/api/offenders/${prisonerNumber}`,
-    })
-
-    return plainToClass(PrisonerResult, result, { excludeExtraneousValues: true })
-  }
-
   async getBatchPrisonerDetails(prisonerNumbers: string[]): Promise<PrisonerSimpleResult[]> {
     const result = await this.restClient.post<PrisonerSimpleResult[]>({
       path: `/api/bookings/offenders?activeOnly=false`,
       data: prisonerNumbers,
     })
     return result.map(_ => plainToClass(PrisonerResult, _, { excludeExtraneousValues: false }))
+  }
+
+  // Prisoner Search holds only language codes. The DIS forms still read the preferred spoken language here until
+  // it moves to the Communication Needs API with the secondary languages (IR-2097)
+  async getPreferredLanguage(prisonerNumber: string): Promise<string | undefined> {
+    const { language } = await this.restClient.get<{ language?: string }>({ path: `/api/offenders/${prisonerNumber}` })
+    return language
   }
 
   async getUsersLocations(): Promise<Location[]> {
