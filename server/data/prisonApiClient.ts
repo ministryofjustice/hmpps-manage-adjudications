@@ -7,7 +7,6 @@ import RestClient from './restClient'
 import PrisonerSimpleResult from './prisonerSimpleResult'
 import PrisonerResult from './prisonerResult'
 import { Location } from './PrisonLocationResult'
-import { SecondaryLanguage } from './SecondaryLanguageResult'
 
 export interface DamageObligation {
   id: number
@@ -56,22 +55,9 @@ export default class PrisonApiClient {
     return result.map(_ => plainToClass(PrisonerResult, _, { excludeExtraneousValues: false }))
   }
 
-  // Prisoner Search holds only language codes. The DIS forms still read the preferred spoken language here until
-  // it moves to the Communication Needs API with the secondary languages (IR-2097)
-  async getPreferredLanguage(prisonerNumber: string): Promise<string | undefined> {
-    const { language } = await this.restClient.get<{ language?: string }>({ path: `/api/offenders/${prisonerNumber}` })
-    return language
-  }
-
   async getUsersLocations(): Promise<Location[]> {
     return this.restClient.get({
       path: `/api/users/me/locations`,
-    })
-  }
-
-  async getSecondaryLanguages(bookingId: number): Promise<SecondaryLanguage[]> {
-    return this.restClient.get({
-      path: `/api/bookings/${bookingId}/secondary-languages`,
     })
   }
 

@@ -1,5 +1,6 @@
 import { SuperAgentRequest } from 'superagent'
 import { stubFor } from './wiremock'
+import communicationNeedsApi from './communicationNeedsApi'
 
 const stubPing = (status = 200): SuperAgentRequest =>
   stubFor({
@@ -92,15 +93,8 @@ const stubGetPrisonerDetails = ({
   response: PrisonerDetails
 }): Promise<unknown> =>
   Promise.all([
-    // the DIS forms still read the preferred spoken language from Prison API (IR-2097)
-    stubFor({
-      request: { method: 'GET', url: `/prisonApi/api/offenders/${prisonerNumber}` },
-      response: {
-        status: 200,
-        headers: { 'Content-Type': 'application/json;charset=UTF-8' },
-        jsonBody: { offenderNo: response.offenderNo ?? prisonerNumber, language: response.language },
-      },
-    }),
+    // the DIS forms read the languages from the Communication Needs API
+    communicationNeedsApi.stubGetCommunicationNeeds({ prisonerNumber, preferredSpokenLanguage: response.language }),
     stubFor({
       request: {
         method: 'GET',
