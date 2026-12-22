@@ -14,7 +14,7 @@ const testData = new TestData()
 
 const getPrisonerImage = jest.fn()
 const getPrisoner = jest.fn()
-const getBatchPrisonerDetails = jest.fn()
+const getPrisoners = jest.fn()
 const postDraftIncidentStatement = jest.fn()
 const startNewDraftAdjudication = jest.fn()
 const getDraftAdjudication = jest.fn()
@@ -32,12 +32,12 @@ jest.mock('../data/hmppsAuthClient')
 jest.mock('../data/hmppsManageUsersClient')
 jest.mock('../data/prisonApiClient', () => {
   return jest.fn().mockImplementation(() => {
-    return { getPrisonerImage, getAgency, getBatchPrisonerDetails }
+    return { getPrisonerImage, getAgency }
   })
 })
 jest.mock('../data/prisonerSearchClient', () => {
   return jest.fn().mockImplementation(() => {
-    return { getPrisoner }
+    return { getPrisoner, getPrisoners }
   })
 })
 jest.mock('../data/manageAdjudicationsSystemTokensClient', () => {
@@ -567,7 +567,7 @@ describe('placeOnReportService', () => {
 
   describe('getAllDraftAdjudicationsForUser', () => {
     it('gets all the users draft reports and enhances them', async () => {
-      getBatchPrisonerDetails.mockResolvedValue([
+      getPrisoners.mockResolvedValue([
         testData.simplePrisoner('A12345', 'JOHN', 'SMITH', '1-2-015'),
         testData.simplePrisoner('G2996UX', 'JACK', 'BURROWS', '1-2-015'),
       ])
@@ -629,6 +629,25 @@ describe('placeOnReportService', () => {
         content: expectedDraftAdjudicationsContent,
       }
       expect(response).toEqual(expected)
+      expect(PrisonerSearchClient).toHaveBeenCalledWith(token)
+      expect(getPrisoners).toHaveBeenCalledWith(['A12345', 'G2996UX'])
+    })
+    it('shows Unknown for a prisoner that Prisoner Search cannot find', async () => {
+      getPrisoners.mockResolvedValue([])
+      getAllDraftAdjudicationsForUser.mockResolvedValue({
+        size: 10,
+        number: 0,
+        totalElements: 1,
+        content: [
+          testData.draftAdjudication({ id: 31, prisonerNumber: 'A12345', dateTimeOfIncident: '2021-11-16T14:15:00' }),
+        ],
+      })
+      const response = await service.getAllDraftAdjudicationsForUser(
+        user,
+        { fromDate: moment('16/11/2021', 'DD/MM/YYYY'), toDate: moment('21/11/2021', 'DD/MM/YYYY') },
+        { size: 20, number: 0 },
+      )
+      expect(response.content[0]).toMatchObject({ displayName: 'Unknown', friendlyName: 'Unknown' })
     })
     it('deals with no returned reports elegantly', async () => {
       getAllDraftAdjudicationsForUser.mockResolvedValue({

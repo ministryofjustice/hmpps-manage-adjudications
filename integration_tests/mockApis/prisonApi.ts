@@ -33,19 +33,6 @@ const stubGetSecondaryLanguages = ({
     },
   })
 
-const stubGetBatchPrisonerDetails = (response = []): SuperAgentRequest =>
-  stubFor({
-    request: {
-      method: 'POST',
-      url: `/prisonApi/api/bookings/offenders?activeOnly=false`,
-    },
-    response: {
-      status: 200,
-      headers: { 'Content-Type': 'application/json;charset=UTF-8' },
-      jsonBody: response,
-    },
-  })
-
 const stubGetUsersLocations = (response = []): SuperAgentRequest =>
   stubFor({
     request: {
@@ -62,6 +49,5 @@ const stubGetUsersLocations = (response = []): SuperAgentRequest =>
 export default {
   stubPing,
   stubGetSecondaryLanguages,
-  stubGetBatchPrisonerDetails,
   stubGetUsersLocations,
 }

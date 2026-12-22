@@ -1,11 +1,8 @@
 import type { Readable } from 'stream'
-import { plainToClass } from 'class-transformer'
 
 import logger from '../../logger'
 import config from '../config'
 import RestClient from './restClient'
-import PrisonerSimpleResult from './prisonerSimpleResult'
-import PrisonerResult from './prisonerResult'
 import { Location } from './PrisonLocationResult'
 import { SecondaryLanguage } from './SecondaryLanguageResult'
 
@@ -46,14 +43,6 @@ export default class PrisonApiClient {
           ? logger.info(`No prisoner image available for prisonerNumber: ${prisonerNumber}`)
           : this.restClient.defaultErrorLogger(error),
     }) as Promise<Readable>
-  }
-
-  async getBatchPrisonerDetails(prisonerNumbers: string[]): Promise<PrisonerSimpleResult[]> {
-    const result = await this.restClient.post<PrisonerSimpleResult[]>({
-      path: `/api/bookings/offenders?activeOnly=false`,
-      data: prisonerNumbers,
-    })
-    return result.map(_ => plainToClass(PrisonerResult, _, { excludeExtraneousValues: false }))
   }
 
   // Prisoner Search holds only language codes. The DIS forms still read the preferred spoken language here until
