@@ -42,6 +42,7 @@ beforeEach(() => {
   reportedAdjudicationsService.getPrisonsForHistory.mockResolvedValue({
     allPrisons: [moorland, altcourse, brinsford],
     prisonsInLatestPeriod: [altcourse, brinsford],
+    complete: true,
   })
 
   reportedAdjudicationsService.getEstablishmentsForHistoryFilter.mockImplementation(
@@ -122,6 +123,44 @@ describe('GET /adjudication-history', () => {
         expect(response.text).not.toContain('Brinsford (HMP)')
         expect(response.text).toContain('MDI-100001')
         expect(response.text).toContain('Happened at: Moorland (HMP)')
+      })
+  })
+
+  describe('when a prison lookup has failed', () => {
+    beforeEach(() => {
+      reportedAdjudicationsService.getPrisonsForHistory.mockResolvedValue({
+        allPrisons: [{ agency: 'MDI', agencyDescription: 'Moorland (HMP)' }],
+        prisonsInLatestPeriod: [],
+        complete: false,
+      })
+    })
+
+    it('says the current booking may be missing adjudications', () => {
+      return request(app)
+        .get(adjudicationUrls.adjudicationHistory.urls.start('G7234VB'))
+        .expect(response => {
+          expect(response.text).toContain('some adjudications may be missing')
+          expect(response.text).toContain('MDI-100001')
+        })
+    })
+
+    it.each([
+      ['all bookings are chosen', '?bookingType=all'],
+      ['an establishment is chosen', '?bookingType=current&agency=MDI'],
+    ])('says nothing is missing when %s, since every prison is not needed', (_, query) => {
+      return request(app)
+        .get(`${adjudicationUrls.adjudicationHistory.urls.start('G7234VB')}${query}`)
+        .expect(response => {
+          expect(response.text).not.toContain('some adjudications may be missing')
+        })
+    })
+  })
+
+  it('should not say adjudications may be missing when every lookup worked', () => {
+    return request(app)
+      .get(adjudicationUrls.adjudicationHistory.urls.start('G7234VB'))
+      .expect(response => {
+        expect(response.text).not.toContain('some adjudications may be missing')
       })
   })
 

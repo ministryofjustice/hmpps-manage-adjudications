@@ -7,7 +7,7 @@ import ManageAdjudicationsSystemTokensClient, {
   Dis5AdjudicationsAndMoneyPrintSupport,
 } from '../data/manageAdjudicationsSystemTokensClient'
 import { PersonLocationApi, TimelinePeriod } from '../data/personLocationApi'
-import { PrisonRegisterApi } from '../data/prisonRegisterApi'
+import { PrisonName, PrisonRegisterApi } from '../data/prisonRegisterApi'
 import CuriousApiService from './curiousApiService'
 import {
   AdjudicationHistoryFilter,
@@ -69,7 +69,11 @@ import {
 import adjudicationUrls from '../utils/urlGenerator'
 import HmppsManageUsersClient, { User } from '../data/hmppsManageUsersClient'
 import ManageAdjudicationsUserTokensClient from '../data/manageAdjudicationsUserTokensClient'
-import { AwardedPunishmentsAndDamagesFilter, TransferredAdjudicationFilter } from '../utils/adjudicationFilterHelper'
+import {
+  AwardedPunishmentsAndDamagesFilter,
+  TransferredAdjudicationFilter,
+  selectedAgenciesIn,
+} from '../utils/adjudicationFilterHelper'
 import { PunishmentType } from '../data/PunishmentResult'
 import { EstablishmentInformation } from '../@types/template'
 import { AdjudicationHistoryBookingType } from '../data/AdjudicationHistoryData'
@@ -103,6 +107,8 @@ export type PrisonsForHistory = {
   allPrisons: EstablishmentInformation[]
   /** Where the prisoner has been in their latest period in custody, to offer in the filter */
   prisonsInLatestPeriod: EstablishmentInformation[]
+  /** False when Prison Register or Person Location could not be reached, so allPrisons may be missing some */
+  complete: boolean
 }
 
 export default class ReportedAdjudicationsService {
@@ -1562,26 +1568,33 @@ export default class ReportedAdjudicationsService {
   async getPrisonsForHistory(prisonerNumber: string, user: User): Promise<PrisonsForHistory> {
     const token = await this.hmppsAuthClient.getSystemClientToken(user.username)
     const [prisonNames, periodsInCustody] = await Promise.all([
-      new PrisonRegisterApi(token).getPrisonNames(),
+      this.getPrisonNamesIfAvailable(token),
       this.getPeriodsInCustodyIfAvailable(prisonerNumber, token),
     ])
-    const nameByPrisonId = new Map(prisonNames.map(({ prisonId, prisonName }) => [prisonId, prisonName]))
+    const nameByPrisonId = new Map((prisonNames ?? []).map(({ prisonId, prisonName }) => [prisonId, prisonName]))
     const toEstablishments = (prisonIds: Iterable<string>): EstablishmentInformation[] =>
       Array.from(new Set(prisonIds), agency => ({ agency, agencyDescription: nameByPrisonId.get(agency) ?? agency }))
     const prisonIdsIn = (periods: TimelinePeriod[]) =>
       periods.flatMap(({ stays }) => stays.map(stay => stay.prison.code))
 
     return {
-      allPrisons: toEstablishments([...nameByPrisonId.keys(), ...prisonIdsIn(periodsInCustody)]),
-      // Only real prisons are offered: NOMIS holding codes such as ZZGHI can appear in a period in custody
+      allPrisons: toEstablishments([...nameByPrisonId.keys(), ...prisonIdsIn(periodsInCustody ?? [])]),
+      // Only real prisons are offered: NOMIS holding codes such as ZZGHI can appear in a period in custody.
+      // Without Prison Register the codes are offered as they are, so the filter can still be used
       prisonsInLatestPeriod: toEstablishments(
-        prisonIdsIn(periodsInCustody.slice(-1)).filter(prisonId => nameByPrisonId.has(prisonId)),
+        prisonIdsIn((periodsInCustody ?? []).slice(-1)).filter(
+          prisonId => !prisonNames || nameByPrisonId.has(prisonId),
+        ),
       ),
+      complete: Boolean(prisonNames && periodsInCustody),
     }
   }
 
   /** The history can be shown without these, so a problem looking them up must not stop the page from loading */
-  private async getPeriodsInCustodyIfAvailable(prisonerNumber: string, token: string): Promise<TimelinePeriod[]> {
+  private async getPeriodsInCustodyIfAvailable(
+    prisonerNumber: string,
+    token: string,
+  ): Promise<TimelinePeriod[] | null> {
     try {
       return await new PersonLocationApi(token).getPeriodsInCustody(prisonerNumber)
     } catch (error) {
@@ -1589,7 +1602,16 @@ export default class ReportedAdjudicationsService {
         error,
         'Could not look up periods in custody: adjudication history is shown without its prison filter',
       )
-      return []
+      return null
+    }
+  }
+
+  private async getPrisonNamesIfAvailable(token: string): Promise<PrisonName[] | null> {
+    try {
+      return await new PrisonRegisterApi(token).getPrisonNames()
+    } catch (error) {
+      logger.error(error, 'Could not look up prison names: adjudication history is shown with prison codes')
+      return null
     }
   }
 
@@ -1621,9 +1643,11 @@ export default class ReportedAdjudicationsService {
     if (!hasAnyRole(['ADJUDICATIONS_REVIEWER'], userRoles)) {
       token = await this.hmppsAuthClient.getSystemClientToken(user.username)
     }
+    const selectedAgencies = selectedAgenciesIn(filter)
     // The API returns nothing for prisons left out of this list. A prisoner can have charges on this booking from
-    // before their latest period in custody, so it must not be cut down to the prisons offered in the filter
-    const agencyIds = allPrisons.map(agencyInfo => agencyInfo.agency)
+    // before their latest period in custody, so without a selection it must not be cut down to the prisons offered
+    // in the filter. A selection needs no other prisons, so it works even when allPrisons could not be looked up
+    const agencyIds = selectedAgencies.length ? selectedAgencies : allPrisons.map(agencyInfo => agencyInfo.agency)
 
     let results = {} as ApiPageResponse<ReportedAdjudication>
     if (filter.bookingType === AdjudicationHistoryBookingType.ALL) {
@@ -1642,13 +1666,7 @@ export default class ReportedAdjudicationsService {
     }
 
     // Filter results by selected agencies if any are provided in filter.agency (can be a string or comma-separated)
-    if (filter.agency && Array.isArray(results.content)) {
-      const selectedAgencies = Array.isArray(filter.agency)
-        ? filter.agency
-        : String(filter.agency)
-            .split(',')
-            .map(a => a.trim())
-            .filter(Boolean)
+    if (selectedAgencies.length && Array.isArray(results.content)) {
       const filteredContent = results.content.filter(adjudication =>
         selectedAgencies.includes(adjudication.originatingAgencyId),
       )

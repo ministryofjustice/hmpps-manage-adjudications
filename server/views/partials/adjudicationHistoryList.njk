@@ -1,6 +1,14 @@
+{% from "govuk/components/warning-text/macro.njk" import govukWarningText %}
 {% from '../macros/adjudicationHistoryCard.njk' import adjudicationHistoryCard %}
 <div class="govuk-grid-row">
     <div class="govuk-grid-column-full">
+        {% if historyMayBeIncomplete %}
+          {{ govukWarningText({
+            text: "We could not check every prison this person has been in, so some adjudications may be missing. Try again later, or choose all bookings.",
+            iconFallbackText: "Warning",
+            attributes: { "data-qa": "adjudication-history-may-be-incomplete" }
+          }) }}
+        {% endif %}
         <div class="adjudication-history-card-list" role="list">
           {{ mojPagination(pagination) }}
           <hr class="adjudication-history-card-list__top-border">

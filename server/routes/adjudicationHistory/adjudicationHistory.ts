@@ -12,12 +12,14 @@ import {
   fillInAdjudicationHistoryDefaults,
   punishmentCheckboxes,
   reportedAdjudicationStatuses,
+  selectedAgenciesIn,
   uiAdjudicationHistoryFilterFromRequest,
   validate,
 } from '../../utils/adjudicationFilterHelper'
 import { FormError } from '../../@types/template'
 import { PrisonerResultSummary } from '../../services/placeOnReportService'
 import ReportedAdjudicationsService, { PrisonsForHistory } from '../../services/reportedAdjudicationsService'
+import { AdjudicationHistoryBookingType } from '../../data/AdjudicationHistoryData'
 
 export default class AdjudicationHistoryRoutes {
   constructor(private readonly reportedAdjudicationsService: ReportedAdjudicationsService) {}
@@ -30,6 +32,7 @@ export default class AdjudicationHistoryRoutes {
     errors: FormError[],
     prisoner: PrisonerResultSummary,
     { allPrisons, prisonsInLatestPeriod }: PrisonsForHistory,
+    historyMayBeIncomplete = false,
   ): Promise<void> => {
     const establishments = await this.reportedAdjudicationsService.getEstablishmentsForHistoryFilter(
       prisoner,
@@ -51,6 +54,7 @@ export default class AdjudicationHistoryRoutes {
       errors,
       maxDate: formatDateForDatePicker(new Date().toISOString(), 'short'),
       allPrisons,
+      historyMayBeIncomplete,
     })
   }
 
@@ -69,7 +73,12 @@ export default class AdjudicationHistoryRoutes {
       pageRequestFrom(20, +req.query.pageNumber || 1),
       res.locals.user,
     )
-    return this.renderView(req, res, uiFilter, results, [], prisoner, prisons)
+    // Only the current booking without a chosen establishment needs every prison, so only it can be missing reports
+    const historyMayBeIncomplete =
+      !prisons.complete &&
+      filter.bookingType !== AdjudicationHistoryBookingType.ALL &&
+      selectedAgenciesIn(filter).length === 0
+    return this.renderView(req, res, uiFilter, results, [], prisoner, prisons, historyMayBeIncomplete)
   }
 
   submit = async (req: Request, res: Response): Promise<void> => {

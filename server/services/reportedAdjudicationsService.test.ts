@@ -1845,6 +1845,7 @@ describe('reportedAdjudicationsService', () => {
       expect(await service.getPrisonsForHistory('G6123VU', user)).toEqual({
         allPrisons: [brixtonInFilter, leedsInFilter, moorlandInFilter],
         prisonsInLatestPeriod: [moorlandInFilter, leedsInFilter],
+        complete: true,
       })
     })
 
@@ -1859,14 +1860,41 @@ describe('reportedAdjudicationsService', () => {
       expect(prisonsInLatestPeriod).toEqual([moorlandInFilter])
     })
 
-    it.each([
-      ['the prisoner has not been in custody', () => getPeriodsInCustody.mockResolvedValue([])],
-      ['the Person Location API has a problem', () => getPeriodsInCustody.mockRejectedValue(new Error('Error'))],
-    ])('offers no prisons but still searches every prison if %s', async (_, mockPeriodsInCustody) => {
-      mockPeriodsInCustody()
+    it('offers no prisons but still searches every prison if the prisoner has not been in custody', async () => {
+      getPeriodsInCustody.mockResolvedValue([])
       expect(await service.getPrisonsForHistory('G6123VU', user)).toEqual({
         allPrisons: [brixtonInFilter, leedsInFilter, moorlandInFilter],
         prisonsInLatestPeriod: [],
+        complete: true,
+      })
+    })
+
+    it('searches every prison Prison Register knows, but says the list may be incomplete, if Person Location has a problem', async () => {
+      getPeriodsInCustody.mockRejectedValue(new Error('Service Unavailable'))
+      expect(await service.getPrisonsForHistory('G6123VU', user)).toEqual({
+        allPrisons: [brixtonInFilter, leedsInFilter, moorlandInFilter],
+        prisonsInLatestPeriod: [],
+        complete: false,
+      })
+    })
+
+    it('still loads with prison codes, and says the list may be incomplete, if Prison Register has a problem', async () => {
+      getPrisonNames.mockRejectedValue(new Error('Service Unavailable'))
+      getPeriodsInCustody.mockResolvedValue([
+        testData.periodInCustody(['BXI', '2029-01-01T10:00:00']),
+        testData.periodInCustody(['MDI', '2030-11-01T10:00:00'], ['LEI', '2030-11-19T15:35:17']),
+      ])
+      expect(await service.getPrisonsForHistory('G6123VU', user)).toEqual({
+        allPrisons: [
+          { agency: 'BXI', agencyDescription: 'BXI' },
+          { agency: 'MDI', agencyDescription: 'MDI' },
+          { agency: 'LEI', agencyDescription: 'LEI' },
+        ],
+        prisonsInLatestPeriod: [
+          { agency: 'MDI', agencyDescription: 'MDI' },
+          { agency: 'LEI', agencyDescription: 'LEI' },
+        ],
+        complete: false,
       })
     })
   })
@@ -1909,6 +1937,38 @@ describe('reportedAdjudicationsService', () => {
         totalElements: 1,
         content: [testData.reportedAdjudication({ chargeNumber: '1234', prisonerNumber: 'G6123VU' })],
       })
+    })
+    it('searches only the chosen establishments, so it does not need every prison', async () => {
+      getPrisonerAdjudicationHistory.mockResolvedValue({ size: 20, number: 1, totalElements: 0, content: [] })
+      await service.getAdjudicationHistory(
+        prisoner,
+        [],
+        { bookingType: AdjudicationHistoryBookingType.CURRENT, status: allStatuses, agency: 'LEI,BXI' },
+        pageRequest,
+        user,
+      )
+      expect(getPrisonerAdjudicationHistory).toHaveBeenCalledWith(
+        prisoner.bookingId,
+        expect.anything(),
+        ['LEI', 'BXI'],
+        pageRequest,
+      )
+    })
+    it('searches every prison given when no establishment is chosen', async () => {
+      getPrisonerAdjudicationHistory.mockResolvedValue({ size: 20, number: 1, totalElements: 0, content: [] })
+      await service.getAdjudicationHistory(
+        prisoner,
+        agencies,
+        { bookingType: AdjudicationHistoryBookingType.CURRENT, status: allStatuses },
+        pageRequest,
+        user,
+      )
+      expect(getPrisonerAdjudicationHistory).toHaveBeenCalledWith(
+        prisoner.bookingId,
+        expect.anything(),
+        ['MDI', 'LEI'],
+        pageRequest,
+      )
     })
     it('calls the all bookings endpoint if user selects all bookings', async () => {
       getPrisonerAdjudicationHistoryAllBookings.mockResolvedValue({
