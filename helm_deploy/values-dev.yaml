@@ -28,6 +28,7 @@ generic-service:
     CURIOUS_API_URL: https://testservices.sequation.net/sequation-virtual-campus2-api
     PRISON_API_URL: https://prison-api-dev.prison.service.justice.gov.uk
     PRISON_REGISTER_API_URL: "https://prison-register-dev.hmpps.service.justice.gov.uk"
+    PERSON_LOCATION_API_URL: https://person-location-api-dev.hmpps.service.justice.gov.uk
     LOCATIONS_INSIDE_PRISON_API_URL: https://locations-inside-prison-api-dev.hmpps.service.justice.gov.uk
     SUPPORT_URL: https://support-dev.hmpps.service.justice.gov.uk/
     PRISONER_SEARCH_API_URL: https://prisoner-search-dev.prison.service.justice.gov.uk

@@ -36,20 +36,14 @@ beforeEach(() => {
       lastName: 'Smith',
     }),
   )
-  reportedAdjudicationsService.getUniqueListOfAgenciesForPrisoner.mockResolvedValue([
-    {
-      agency: 'MDI',
-      agencyDescription: 'Moorland (HMP)',
-    },
-    {
-      agency: 'ATI',
-      agencyDescription: 'Altcourse (HMP)',
-    },
-    {
-      agency: 'BSI',
-      agencyDescription: 'Brinsford (HMP)',
-    },
-  ])
+  const moorland = { agency: 'MDI', agencyDescription: 'Moorland (HMP)' }
+  const altcourse = { agency: 'ATI', agencyDescription: 'Altcourse (HMP)' }
+  const brinsford = { agency: 'BSI', agencyDescription: 'Brinsford (HMP)' }
+  reportedAdjudicationsService.getPrisonsForHistory.mockResolvedValue({
+    allPrisons: [moorland, altcourse, brinsford],
+    prisonsInLatestPeriod: [altcourse, brinsford],
+    complete: true,
+  })
 
   reportedAdjudicationsService.getEstablishmentsForHistoryFilter.mockImplementation(
     async (_, establishments) => establishments,
@@ -105,13 +99,16 @@ describe('GET /adjudication-history', () => {
       })
   })
 
-  it('should offer every establishment in the filter', () => {
+  it('should offer the establishments in the latest period in custody and search all of them', () => {
     return request(app)
       .get(adjudicationUrls.adjudicationHistory.urls.start('G7234VB'))
       .expect(response => {
         expect(response.text).toContain('Establishment (current booking only)')
         expect(response.text).toContain('Altcourse (HMP)')
         expect(response.text).toContain('Brinsford (HMP)')
+        expect(response.text).not.toContain('value="MDI"')
+        const [, prisonsSearched] = reportedAdjudicationsService.getAdjudicationHistory.mock.calls[0]
+        expect(prisonsSearched.map(({ agency }) => agency)).toEqual(['MDI', 'ATI', 'BSI'])
       })
   })
 
@@ -129,6 +126,44 @@ describe('GET /adjudication-history', () => {
       })
   })
 
+  describe('when a prison lookup has failed', () => {
+    beforeEach(() => {
+      reportedAdjudicationsService.getPrisonsForHistory.mockResolvedValue({
+        allPrisons: [{ agency: 'MDI', agencyDescription: 'Moorland (HMP)' }],
+        prisonsInLatestPeriod: [],
+        complete: false,
+      })
+    })
+
+    it('says the current booking may be missing adjudications', () => {
+      return request(app)
+        .get(adjudicationUrls.adjudicationHistory.urls.start('G7234VB'))
+        .expect(response => {
+          expect(response.text).toContain('some adjudications may be missing')
+          expect(response.text).toContain('MDI-100001')
+        })
+    })
+
+    it.each([
+      ['all bookings are chosen', '?bookingType=all'],
+      ['an establishment is chosen', '?bookingType=current&agency=MDI'],
+    ])('says nothing is missing when %s, since every prison is not needed', (_, query) => {
+      return request(app)
+        .get(`${adjudicationUrls.adjudicationHistory.urls.start('G7234VB')}${query}`)
+        .expect(response => {
+          expect(response.text).not.toContain('some adjudications may be missing')
+        })
+    })
+  })
+
+  it('should not say adjudications may be missing when every lookup worked', () => {
+    return request(app)
+      .get(adjudicationUrls.adjudicationHistory.urls.start('G7234VB'))
+      .expect(response => {
+        expect(response.text).not.toContain('some adjudications may be missing')
+      })
+  })
+
   it('should not show the history when the user may not view the prisoner', () => {
     mockPermissions({ [PrisonerAdjudicationsPermission.read]: false })
     const deniedApp = appWithAllRoutes({ production: false }, { reportedAdjudicationsService })
@@ -141,7 +176,7 @@ describe('GET /adjudication-history', () => {
         expect(response.text).toContain('You do not have permission to view people outside of your establishment')
         expect(response.text).not.toContain('MDI-100001')
         expect(reportedAdjudicationsService.getAdjudicationHistory).not.toHaveBeenCalled()
-        expect(reportedAdjudicationsService.getUniqueListOfAgenciesForPrisoner).not.toHaveBeenCalled()
+        expect(reportedAdjudicationsService.getPrisonsForHistory).not.toHaveBeenCalled()
       })
   })
 })

@@ -2,6 +2,7 @@ import { defineConfig } from 'cypress'
 
 import { resetStubs, getSentAuditEvents } from './integration_tests/mockApis/wiremock'
 import prisonApi from './integration_tests/mockApis/prisonApi'
+import personLocationApi from './integration_tests/mockApis/personLocationApi'
 import prisonRegisterApi from './integration_tests/mockApis/prisonRegisterApi'
 import locationsInsidePrisonApi from './integration_tests/mockApis/locationsInsidePrisonApi'
 import curiousApi from './integration_tests/mockApis/curiousApi'
@@ -116,11 +117,12 @@ export default defineConfig({
         stubGetAdjudicationLocations: locationsInsidePrisonApi.stubGetAdjudicationLocations,
         stubGetLocation: locationsInsidePrisonApi.stubGetLocation,
         stubGetAgency: prisonRegisterApi.stubPrisonRegisterMockAgency,
+        stubGetPrisonNames: prisonRegisterApi.stubPrisonRegisterPrisonNames,
         stubGetSecondaryLanguages: prisonApi.stubGetSecondaryLanguages,
         stubGetBatchPrisonerDetails: prisonApi.stubGetBatchPrisonerDetails,
         stubGetUsersLocations: prisonApi.stubGetUsersLocations,
         stubGetPrisonersAlerts: alertApi.stubGetPrisonersAlerts,
-        stubGetMovementByOffender: prisonApi.stubGetMovementByOffender,
+        stubGetPeriodsInCustody: personLocationApi.stubGetPeriodsInCustody,
 
         stubStartNewDraftAdjudication: adjudications.stubStartNewDraftAdjudication,
         stubPostDraftIncidentStatement: adjudications.stubPostDraftIncidentStatement,

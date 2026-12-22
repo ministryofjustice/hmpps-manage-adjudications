@@ -22,13 +22,19 @@ describe('setUpHealthChecks', () => {
     expect(checkedApis()).not.toContain('curious')
   })
 
+  it('does not check the Person Location API, which is optional', () => {
+    expect(checkedApis()).not.toContain('personLocation')
+  })
+
   it('does not check the Permissions API while the high-profile prisoner check is off', () => {
     expect(config.features.highProfilePrisonersEnabled).toBe(false)
     expect(checkedApis()).not.toContain('permissions')
   })
 
   it('checks every other configured API', () => {
-    const expected = Object.keys(config.apis).filter(name => !['curious', 'permissions'].includes(name))
+    const expected = Object.keys(config.apis).filter(
+      name => !['curious', 'personLocation', 'permissions'].includes(name),
+    )
     expect(checkedApis()).toEqual(expected)
     expect(monitoringMiddleware).toHaveBeenCalledWith(
       expect.objectContaining({ healthComponents: expected.map(name => ({ name })) }),
