@@ -1573,7 +1573,10 @@ export default class ReportedAdjudicationsService {
 
     return {
       allPrisons: toEstablishments([...nameByPrisonId.keys(), ...prisonIdsIn(periodsInCustody)]),
-      prisonsInLatestPeriod: toEstablishments(prisonIdsIn(periodsInCustody.slice(-1))),
+      // Only real prisons are offered: NOMIS holding codes such as ZZGHI can appear in a period in custody
+      prisonsInLatestPeriod: toEstablishments(
+        prisonIdsIn(periodsInCustody.slice(-1)).filter(prisonId => nameByPrisonId.has(prisonId)),
+      ),
     }
   }
 

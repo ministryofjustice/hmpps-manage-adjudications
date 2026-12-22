@@ -1848,13 +1848,15 @@ describe('reportedAdjudicationsService', () => {
       })
     })
 
-    it('includes a prison that Prison Register does not know, shown by its code', async () => {
-      getPeriodsInCustody.mockResolvedValue([testData.periodInCustody(['XYZ', '2030-11-01T10:00:00'])])
+    it('searches a place that Prison Register does not know, by its code, but does not offer it', async () => {
+      getPeriodsInCustody.mockResolvedValue([
+        testData.periodInCustody(['ZZGHI', '2030-11-01T10:00:00'], ['MDI', '2030-11-02T10:00:00']),
+      ])
 
       const { allPrisons, prisonsInLatestPeriod } = await service.getPrisonsForHistory('G6123VU', user)
 
-      expect(allPrisons).toContainEqual({ agency: 'XYZ', agencyDescription: 'XYZ' })
-      expect(prisonsInLatestPeriod).toEqual([{ agency: 'XYZ', agencyDescription: 'XYZ' }])
+      expect(allPrisons).toContainEqual({ agency: 'ZZGHI', agencyDescription: 'ZZGHI' })
+      expect(prisonsInLatestPeriod).toEqual([moorlandInFilter])
     })
 
     it.each([
