@@ -40,7 +40,9 @@ export const toPrisonerSimpleResult = (prisoner: PrisonerSearchResult): Prisoner
   offenderNo: prisoner.prisonerNumber,
   firstName: prisoner.firstName,
   lastName: prisoner.lastName,
-  assignedLivingUnitDesc: prisoner.cellLocation,
+  // Prison API gave the cell with the prison in front, as the wing filters expect (MDI-1-2-015, MDI-RECP)
+  assignedLivingUnitDesc:
+    prisoner.prisonId && prisoner.cellLocation ? `${prisoner.prisonId}-${prisoner.cellLocation}` : undefined,
   agencyId: prisoner.prisonId,
 })
 

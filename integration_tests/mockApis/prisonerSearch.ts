@@ -92,20 +92,29 @@ type BatchPrisonerDetails = {
   agencyId?: string
 }
 
-// The specs give prisoners in the shape the pages use; this answers the Prisoner Search bulk lookup with them
+// The specs give prisoners in Prison API's shape, where the cell has the prison in front (MDI-1-001). Prisoner Search
+// gives the prison and the cell separately, so this splits them to answer the Prisoner Search bulk lookup
+const toPrisonerSearchPrisoner = ({
+  offenderNo,
+  firstName,
+  lastName,
+  assignedLivingUnitDesc,
+  agencyId,
+}: BatchPrisonerDetails) => {
+  const prisonId = agencyId ?? assignedLivingUnitDesc?.split('-')[0]
+  const cellLocation = assignedLivingUnitDesc?.startsWith(`${prisonId}-`)
+    ? assignedLivingUnitDesc.slice(prisonId.length + 1)
+    : assignedLivingUnitDesc
+  return { prisonerNumber: offenderNo, firstName, lastName, prisonId, cellLocation }
+}
+
 const stubGetBatchPrisonerDetails = (response: BatchPrisonerDetails[] = []): SuperAgentRequest =>
   stubFor({
     request: { method: 'POST', urlPath: '/search/prisoner-search/prisoner-numbers' },
     response: {
       status: 200,
       headers: { 'Content-Type': 'application/json;charset=UTF-8' },
-      jsonBody: response.map(prisoner => ({
-        prisonerNumber: prisoner.offenderNo,
-        firstName: prisoner.firstName,
-        lastName: prisoner.lastName,
-        cellLocation: prisoner.assignedLivingUnitDesc,
-        prisonId: prisoner.agencyId,
-      })),
+      jsonBody: response.map(toPrisonerSearchPrisoner),
     },
   })
 

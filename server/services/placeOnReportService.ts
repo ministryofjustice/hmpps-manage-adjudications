@@ -333,8 +333,9 @@ export default class PlaceOnReportService {
 
     const getEnhancedReportsByUser = (draftAdjudication: DraftAdjudication) => {
       const prisoner = prisonerDetails.get(draftAdjudication.prisonerNumber)
-      const displayName = convertToTitleCase(`${prisoner.lastName}, ${prisoner.firstName}`)
-      const friendlyName = convertToTitleCase(`${prisoner.firstName} ${prisoner.lastName}`)
+      // Prisoner Search leaves out a prisoner it cannot find, for example after a merge
+      const displayName = prisoner ? convertToTitleCase(`${prisoner.lastName}, ${prisoner.firstName}`) : 'Unknown'
+      const friendlyName = prisoner ? convertToTitleCase(`${prisoner.firstName} ${prisoner.lastName}`) : 'Unknown'
       const formattedDiscoveryDateTime = getDate(
         draftAdjudication.incidentDetails.dateTimeOfDiscovery,
         'D MMMM YYYY - HH:mm',

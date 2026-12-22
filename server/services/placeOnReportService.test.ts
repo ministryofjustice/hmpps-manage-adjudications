@@ -629,6 +629,25 @@ describe('placeOnReportService', () => {
         content: expectedDraftAdjudicationsContent,
       }
       expect(response).toEqual(expected)
+      expect(PrisonerSearchClient).toHaveBeenCalledWith(token)
+      expect(getPrisoners).toHaveBeenCalledWith(['A12345', 'G2996UX'])
+    })
+    it('shows Unknown for a prisoner that Prisoner Search cannot find', async () => {
+      getPrisoners.mockResolvedValue([])
+      getAllDraftAdjudicationsForUser.mockResolvedValue({
+        size: 10,
+        number: 0,
+        totalElements: 1,
+        content: [
+          testData.draftAdjudication({ id: 31, prisonerNumber: 'A12345', dateTimeOfIncident: '2021-11-16T14:15:00' }),
+        ],
+      })
+      const response = await service.getAllDraftAdjudicationsForUser(
+        user,
+        { fromDate: moment('16/11/2021', 'DD/MM/YYYY'), toDate: moment('21/11/2021', 'DD/MM/YYYY') },
+        { size: 20, number: 0 },
+      )
+      expect(response.content[0]).toMatchObject({ displayName: 'Unknown', friendlyName: 'Unknown' })
     })
     it('deals with no returned reports elegantly', async () => {
       getAllDraftAdjudicationsForUser.mockResolvedValue({

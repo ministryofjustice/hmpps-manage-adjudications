@@ -179,14 +179,14 @@ describe('prisonerSearchClient', () => {
           offenderNo: 'A1234AA',
           firstName: 'JOHN',
           lastName: 'SMITH',
-          assignedLivingUnitDesc: '1-2-015',
+          assignedLivingUnitDesc: 'MDI-1-2-015',
           agencyId: 'MDI',
         },
         {
           offenderNo: 'B1234BB',
           firstName: 'JOHN',
           lastName: 'SMITH',
-          assignedLivingUnitDesc: '1-2-015',
+          assignedLivingUnitDesc: 'MDI-1-2-015',
           agencyId: 'MDI',
         },
       ])
@@ -204,6 +204,22 @@ describe('prisonerSearchClient', () => {
 
       expect(prisoners.map(({ offenderNo }) => offenderNo)).toEqual([prisonerNumbers[0], prisonerNumbers[1000]])
       expect(fakePrisonerSearchApi.isDone()).toBe(true)
+    })
+
+    it('gives no cell for a prisoner who is not in a cell, such as one who has been released', async () => {
+      fakePrisonerSearchApi
+        .post('/prisoner-search/prisoner-numbers')
+        .reply(200, [{ prisonerNumber: 'A1234AA', firstName: 'JOHN', lastName: 'SMITH', prisonId: 'OUT' }])
+
+      expect(await client.getPrisoners(['A1234AA'])).toEqual([
+        {
+          offenderNo: 'A1234AA',
+          firstName: 'JOHN',
+          lastName: 'SMITH',
+          assignedLivingUnitDesc: undefined,
+          agencyId: 'OUT',
+        },
+      ])
     })
 
     it('makes no request when there are no prisoners', async () => {

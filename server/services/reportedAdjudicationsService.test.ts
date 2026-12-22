@@ -3,6 +3,7 @@ import type { PermissionsService } from '@ministryofjustice/hmpps-prison-permiss
 import ReportedAdjudicationsService from './reportedAdjudicationsService'
 
 import PrisonApiClient from '../data/prisonApiClient'
+import PrisonerSearchClient from '../data/prisonerSearchClient'
 import ManageAdjudicationsSystemTokensClient from '../data/manageAdjudicationsSystemTokensClient'
 import HmppsAuthClient from '../data/hmppsAuthClient'
 import CuriousApiService from './curiousApiService'
@@ -436,6 +437,15 @@ describe('reportedAdjudicationsService', () => {
         totalElements: 2,
         content: completedAdjudicationsContent,
       })
+    })
+    it('looks up the prisoners in Prisoner Search with the system token', async () => {
+      await service.getAllCompletedAdjudications(
+        user,
+        { fromDate: moment(), toDate: moment(), status: ReportedAdjudicationStatus.AWAITING_REVIEW },
+        { size: 20, number: 0 },
+      )
+      expect(PrisonerSearchClient).toHaveBeenCalledWith(token)
+      expect(getPrisoners).toHaveBeenCalledWith(['A5041DY', 'G6415GD'])
     })
     it('returns the data', async () => {
       const result = await service.getAllCompletedAdjudications(
@@ -1576,6 +1586,11 @@ describe('reportedAdjudicationsService', () => {
         const { content } = await service.getTransferredAdjudicationReports(reportUser, null, null)
         return content.map(report => [report.prisonerNumber, report.overrideAgencyName, report.originatingAgencyName])
       }
+
+      it('looks up the prisoners in Prisoner Search with the system token', async () => {
+        await getReports([prisonerAt('LEI'), prisonerAt('LEI', 'A1234AA')])
+        expect(PrisonerSearchClient).toHaveBeenCalledWith(token)
+      })
 
       it('hides where a high-profile prisoner moved to, but not other prisoners', async () => {
         expect(await getReports([prisonerAt('LEI'), prisonerAt('LEI', 'A1234AA')])).toEqual([
