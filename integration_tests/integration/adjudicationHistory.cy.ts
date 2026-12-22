@@ -22,10 +22,13 @@ context('Adjudication history', () => {
         lastName: 'SMITH',
       }),
     })
-    cy.task('stubGetMovementByOffender', {
-      response: testData.prisonerMovement({
-        offenderNo: 'G6415GD',
-      }),
+    cy.task('stubGetPrisonNames', [
+      { prisonId: 'MDI', prisonName: 'Moorland (HMP & YOI)' },
+      { prisonId: 'LEI', prisonName: 'Leeds (HMP)' },
+    ])
+    cy.task('stubGetPeriodsInCustody', {
+      prisonerNumber: 'G6415GD',
+      periods: [testData.periodInCustody(['MDI', '2030-11-01T10:00:00'], ['LEI', '2030-11-19T15:35:17'])],
     })
 
     cy.signIn()
@@ -106,6 +109,21 @@ context('Adjudication history', () => {
     const adjudicationHistoryPage: AdjudicationHistoryPage = Page.verifyOnPage(AdjudicationHistoryPage)
 
     adjudicationHistoryPage.establishmentFilters().should('have.length', 2).and('contain.text', 'Leeds (HMP)')
+  })
+
+  it('should still show the history when the Person Location API is unavailable', () => {
+    cy.task('stubGetPeriodsInCustody', { prisonerNumber: 'G6415GD', status: 503 })
+    cy.task('stubGetPrisonerAdjudicationHistory', {
+      bookingId: '123',
+      number: 0,
+      allContent: [testData.reportedAdjudication({ chargeNumber: '1', prisonerNumber: 'G6415GD' })],
+    })
+
+    cy.visit(adjudicationUrls.adjudicationHistory.urls.start('G6415GD'))
+    const adjudicationHistoryPage: AdjudicationHistoryPage = Page.verifyOnPage(AdjudicationHistoryPage)
+
+    cy.contains('Establishment (current booking only)').should('not.exist')
+    adjudicationHistoryPage.card().should('contain.text', 'Happened at: Moorland (HMP & YOI)')
   })
 
   it('should display the results correctly - no punishments present', () => {
@@ -369,10 +387,13 @@ context('Adjudication history - as ALO', () => {
         lastName: 'SMITH',
       }),
     })
-    cy.task('stubGetMovementByOffender', {
-      response: testData.prisonerMovement({
-        offenderNo: 'G6415GD',
-      }),
+    cy.task('stubGetPrisonNames', [
+      { prisonId: 'MDI', prisonName: 'Moorland (HMP & YOI)' },
+      { prisonId: 'LEI', prisonName: 'Leeds (HMP)' },
+    ])
+    cy.task('stubGetPeriodsInCustody', {
+      prisonerNumber: 'G6415GD',
+      periods: [testData.periodInCustody(['MDI', '2030-11-01T10:00:00'], ['LEI', '2030-11-19T15:35:17'])],
     })
     cy.signIn()
   })

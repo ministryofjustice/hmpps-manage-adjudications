@@ -7,9 +7,11 @@ import config from '../config'
 
 // Optional services: the application works without them, so they must not mark the service as down.
 // Curious only adds learning needs to the printed notice of report, and its failures are already handled.
+// The Person Location API only adds the prison and date to the transfer banner and the prisons to the history filter.
 // The Permissions API is only called when the high-profile prisoner check is switched on.
 export const apisExcludedFromHealthCheck = [
   'curious',
+  'personLocation',
   ...(config.features.highProfilePrisonersEnabled ? [] : ['permissions']),
 ]
 

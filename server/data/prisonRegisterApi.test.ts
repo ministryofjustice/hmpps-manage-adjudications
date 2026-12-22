@@ -42,4 +42,13 @@ describe('prisonRegisterApi', () => {
       await expect(apiClient.getAgency(prisonId)).rejects.toThrow('Internal Server Error')
     })
   })
+
+  describe('getPrisonNames', () => {
+    it('returns the names of all prisons', async () => {
+      const prisonNames = [{ prisonId: 'MDI', prisonName: 'Moorland (HMP & YOI)' }]
+      fakeApiClient.get('/prisons/names').reply(200, prisonNames)
+
+      expect(await apiClient.getPrisonNames()).toEqual(prisonNames)
+    })
+  })
 })

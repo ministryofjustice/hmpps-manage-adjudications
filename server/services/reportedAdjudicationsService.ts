@@ -1,13 +1,15 @@
 import moment from 'moment'
 import { ConfirmedOnReportChangedData, ConfirmedOnReportData, DIS7Data } from '../data/ConfirmedOnReportData'
 import HmppsAuthClient from '../data/hmppsAuthClient'
-import PrisonApiClient, { OffenderBannerInfo } from '../data/prisonApiClient'
+import PrisonApiClient from '../data/prisonApiClient'
 import PrisonerSearchClient from '../data/prisonerSearchClient'
 import { CommunicationNeedsApi } from '../data/communicationNeedsApi'
 import ManageAdjudicationsSystemTokensClient, {
   AgencyReportCounts,
   Dis5AdjudicationsAndMoneyPrintSupport,
 } from '../data/manageAdjudicationsSystemTokensClient'
+import { PersonLocationApi, TimelinePeriod } from '../data/personLocationApi'
+import { PrisonName, PrisonRegisterApi } from '../data/prisonRegisterApi'
 import CuriousApiService from './curiousApiService'
 import {
   AdjudicationHistoryFilter,
@@ -69,7 +71,11 @@ import {
 import adjudicationUrls from '../utils/urlGenerator'
 import HmppsManageUsersClient, { User } from '../data/hmppsManageUsersClient'
 import ManageAdjudicationsUserTokensClient from '../data/manageAdjudicationsUserTokensClient'
-import { AwardedPunishmentsAndDamagesFilter, TransferredAdjudicationFilter } from '../utils/adjudicationFilterHelper'
+import {
+  AwardedPunishmentsAndDamagesFilter,
+  TransferredAdjudicationFilter,
+  selectedAgenciesIn,
+} from '../utils/adjudicationFilterHelper'
 import { PunishmentType } from '../data/PunishmentResult'
 import { EstablishmentInformation } from '../@types/template'
 import { AdjudicationHistoryBookingType } from '../data/AdjudicationHistoryData'
@@ -88,6 +94,23 @@ export type ConvertedEvidence = {
   photoVideo: EvidenceDetails[]
   baggedAndTagged: EvidenceDetails[]
   other: EvidenceDetails[]
+}
+
+interface OffenderBannerInfo {
+  movementDate: string
+  toAgencyDescription: string
+  prisonerName: string
+  /** Where the prisoner is now, which may not be the prison they moved to */
+  currentPrisonId?: string
+}
+
+export type PrisonsForHistory = {
+  /** Every prison, for prison names and for searching all prisons */
+  allPrisons: EstablishmentInformation[]
+  /** Where the prisoner has been in their latest period in custody, to offer in the filter */
+  prisonsInLatestPeriod: EstablishmentInformation[]
+  /** False when Prison Register or Person Location could not be reached, so allPrisons may be missing some */
+  complete: boolean
 }
 
 export default class ReportedAdjudicationsService {
@@ -1298,27 +1321,27 @@ export default class ReportedAdjudicationsService {
     return new ManageAdjudicationsSystemTokensClient(token, user).getAgencyReportCounts()
   }
 
-  async getPrisonerLatestADMMovement(
+  /** The prisoner's most recent arrival at the prison their report was transferred to, since the incident was discovered */
+  async getLatestTransfer(
     prisonerNo: string,
     overrideAgencyId: string,
     dateTimeOfDiscovery: string,
     user: User,
   ): Promise<OffenderBannerInfo> {
     const token = await this.hmppsAuthClient.getSystemClientToken(user.username)
-    const [movementInfo, prisoner] = await Promise.all([
-      new PrisonApiClient(token).getMovementByOffender(prisonerNo),
+    const [periodsInCustody, prisoner, toAgencyDescription] = await Promise.all([
+      new PersonLocationApi(token).getPeriodsInCustody(prisonerNo),
       new PrisonerSearchClient(token).getPrisoner(prisonerNo),
+      this.getAgencyName(overrideAgencyId, user),
     ])
-    const timestamp = moment(dateTimeOfDiscovery)
-    const moveToOverrideAgencyIdList = movementInfo.filter(
-      prisonerMove =>
-        prisonerMove.toAgency === overrideAgencyId && moment(prisonerMove.movementDate).isAfter(timestamp),
-    )
-    if (!moveToOverrideAgencyIdList.length) return null
-    const { movementDate, toAgencyDescription } = moveToOverrideAgencyIdList[0]
-    const convertedMovementDate = formatTimestampTo(movementDate, 'D MMMM YYYY')
+    const latestArrival = periodsInCustody
+      .flatMap(period => period.stays)
+      .findLast(
+        stay => stay.prison.code === overrideAgencyId && moment(stay.arrival.at).isAfter(moment(dateTimeOfDiscovery)),
+      )?.arrival
+    if (!latestArrival) return null
     return {
-      movementDate: convertedMovementDate,
+      movementDate: formatTimestampTo(latestArrival.at, 'D MMMM YYYY'),
       toAgencyDescription,
       prisonerName: convertToTitleCase(`${prisoner.firstName} ${prisoner.lastName}`),
       currentPrisonId: prisoner.agencyId,
@@ -1335,24 +1358,21 @@ export default class ReportedAdjudicationsService {
     if (!overrideAgencyId || !overrideAgencyId.length) return null
     // Prisoner has been transferred and current user is in the agency where the adjudication was first reported
     if (user.meta.caseLoadId === originatingAgencyId) {
+      const transferredWithoutDetails = 'This prisoner was transferred to another establishment.'
       try {
-        const movementData = await this.getPrisonerLatestADMMovement(
-          prisonerNumber,
-          overrideAgencyId,
-          dateTimeOfDiscovery,
-          user,
-        )
-        if (!movementData) return 'This prisoner was transferred to another establishment.'
+        const movementData = await this.getLatestTransfer(prisonerNumber, overrideAgencyId, dateTimeOfDiscovery, user)
+        if (!movementData) return transferredWithoutDetails
         const { movementDate, prisonerName, toAgencyDescription, currentPrisonId } = movementData
         const restricted = await this.highProfilePrisonerService.isRestricted(
           { prisonerNumber, prisonId: currentPrisonId ?? overrideAgencyId },
           user,
         )
         return restricted
-          ? 'This prisoner was transferred to another establishment.'
+          ? transferredWithoutDetails
           : `${prisonerName} was transferred to ${toAgencyDescription} on ${movementDate}`
-      } catch {
-        return null
+      } catch (error) {
+        logger.error(error, 'Could not look up when and where the prisoner was transferred')
+        return transferredWithoutDetails
       }
     }
     // Prisoner has been transferred and current user is in the override agency
@@ -1546,55 +1566,76 @@ export default class ReportedAdjudicationsService {
     }
   }
 
-  async getUniqueListOfAgenciesForPrisoner(prisonerNumber: string, user: User) {
+  /** The prisons needed to show a prisoner's adjudication history */
+  async getPrisonsForHistory(prisonerNumber: string, user: User): Promise<PrisonsForHistory> {
     const token = await this.hmppsAuthClient.getSystemClientToken(user.username)
-    const movementInfo = await new PrisonApiClient(token).getMovementByOffender(prisonerNumber)
-    // Sometimes the 'agencyTo' doesn't always match the 'agencyFrom' on the next entry, so I'm getting everything
-    const allAgencyIdsForPrisoner = movementInfo.map(bookings => {
-      return [bookings.fromAgency, bookings.toAgency]
-    })
-    const uniqueAgencyIds = Array.from(new Set(allAgencyIdsForPrisoner.flat()))
-    const agencyInformation = uniqueAgencyIds.map(chosenAgency => {
-      if (chosenAgency === 'OUT') return null
-      // Now we have a unique set of agency ids, we can match them to their descriptions
-      const matchingAgencyInfo = movementInfo.find(
-        node => node.fromAgency === chosenAgency || node.toAgency === chosenAgency,
-      )
-      if (matchingAgencyInfo) {
-        return {
-          agency: chosenAgency,
-          agencyDescription:
-            matchingAgencyInfo.fromAgency === chosenAgency
-              ? matchingAgencyInfo.fromAgencyDescription
-              : matchingAgencyInfo.toAgencyDescription,
-        }
-      }
+    const [prisonNames, periodsInCustody] = await Promise.all([
+      this.getPrisonNamesIfAvailable(token),
+      this.getPeriodsInCustodyIfAvailable(prisonerNumber, token),
+    ])
+    const nameByPrisonId = new Map((prisonNames ?? []).map(({ prisonId, prisonName }) => [prisonId, prisonName]))
+    const toEstablishments = (prisonIds: Iterable<string>): EstablishmentInformation[] =>
+      Array.from(new Set(prisonIds), agency => ({ agency, agencyDescription: nameByPrisonId.get(agency) ?? agency }))
+    const prisonIdsIn = (periods: TimelinePeriod[]) =>
+      periods.flatMap(({ stays }) => stays.map(stay => stay.prison.code))
 
+    return {
+      allPrisons: toEstablishments([...nameByPrisonId.keys(), ...prisonIdsIn(periodsInCustody ?? [])]),
+      // Only real prisons are offered: NOMIS holding codes such as ZZGHI can appear in a period in custody.
+      // Without Prison Register the codes are offered as they are, so the filter can still be used
+      prisonsInLatestPeriod: toEstablishments(
+        prisonIdsIn((periodsInCustody ?? []).slice(-1)).filter(
+          prisonId => !prisonNames || nameByPrisonId.has(prisonId),
+        ),
+      ),
+      complete: Boolean(prisonNames && periodsInCustody),
+    }
+  }
+
+  /** The history can be shown without these, so a problem looking them up must not stop the page from loading */
+  private async getPeriodsInCustodyIfAvailable(
+    prisonerNumber: string,
+    token: string,
+  ): Promise<TimelinePeriod[] | null> {
+    try {
+      return await new PersonLocationApi(token).getPeriodsInCustody(prisonerNumber)
+    } catch (error) {
+      logger.error(
+        error,
+        'Could not look up periods in custody: adjudication history is shown without its prison filter',
+      )
       return null
-    })
-    // remove any nulls
-    return agencyInformation.filter(agency => agency)
+    }
+  }
+
+  private async getPrisonNamesIfAvailable(token: string): Promise<PrisonName[] | null> {
+    try {
+      return await new PrisonRegisterApi(token).getPrisonNames()
+    } catch (error) {
+      logger.error(error, 'Could not look up prison names: adjudication history is shown with prison codes')
+      return null
+    }
   }
 
   /** The prisons to offer in the adjudication history filter */
   async getEstablishmentsForHistoryFilter(
     prisoner: PrisonerResultSummary,
-    uniqueListOfAgenciesForPrisoner: EstablishmentInformation[],
+    prisonsInLatestPeriod: EstablishmentInformation[],
     user: User,
   ): Promise<EstablishmentInformation[]> {
     const restricted = await this.highProfilePrisonerService.isRestricted(
       { prisonerNumber: prisoner.prisonerNumber, prisonId: prisoner.agencyId },
       user,
     )
-    if (!restricted) return uniqueListOfAgenciesForPrisoner
-    return uniqueListOfAgenciesForPrisoner.filter(({ agency }) =>
+    if (!restricted) return prisonsInLatestPeriod
+    return prisonsInLatestPeriod.filter(({ agency }) =>
       user.caseLoads?.some(caseLoad => caseLoad.caseLoadId === agency),
     )
   }
 
   async getAdjudicationHistory(
     prisoner: PrisonerResultSummary,
-    uniqueListOfAgenciesForPrisoner: EstablishmentInformation[],
+    allPrisons: EstablishmentInformation[],
     filter: AdjudicationHistoryFilter,
     pageRequest: ApiPageRequest,
     user: User,
@@ -1604,7 +1645,11 @@ export default class ReportedAdjudicationsService {
     if (!hasAnyRole(['ADJUDICATIONS_REVIEWER'], userRoles)) {
       token = await this.hmppsAuthClient.getSystemClientToken(user.username)
     }
-    const agencyIds = uniqueListOfAgenciesForPrisoner.map(agencyInfo => agencyInfo.agency)
+    const selectedAgencies = selectedAgenciesIn(filter)
+    // The API returns nothing for prisons left out of this list. A prisoner can have charges on this booking from
+    // before their latest period in custody, so without a selection it must not be cut down to the prisons offered
+    // in the filter. A selection needs no other prisons, so it works even when allPrisons could not be looked up
+    const agencyIds = selectedAgencies.length ? selectedAgencies : allPrisons.map(agencyInfo => agencyInfo.agency)
 
     let results = {} as ApiPageResponse<ReportedAdjudication>
     if (filter.bookingType === AdjudicationHistoryBookingType.ALL) {
@@ -1613,6 +1658,9 @@ export default class ReportedAdjudicationsService {
         filter,
         pageRequest,
       )
+    } else if (agencyIds.length === 0) {
+      // Both prison lookups failed, so there is no prison to search. The page says the history may be incomplete
+      return { size: pageRequest.size, number: pageRequest.number, totalElements: 0, content: [] }
     } else {
       results = await new ManageAdjudicationsSystemTokensClient(token, user).getPrisonerAdjudicationHistory(
         prisoner.bookingId,
@@ -1623,13 +1671,7 @@ export default class ReportedAdjudicationsService {
     }
 
     // Filter results by selected agencies if any are provided in filter.agency (can be a string or comma-separated)
-    if (filter.agency && Array.isArray(results.content)) {
-      const selectedAgencies = Array.isArray(filter.agency)
-        ? filter.agency
-        : String(filter.agency)
-            .split(',')
-            .map(a => a.trim())
-            .filter(Boolean)
+    if (selectedAgencies.length && Array.isArray(results.content)) {
       const filteredContent = results.content.filter(adjudication =>
         selectedAgencies.includes(adjudication.originatingAgencyId),
       )

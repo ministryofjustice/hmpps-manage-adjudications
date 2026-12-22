@@ -8,32 +8,6 @@ import PrisonerSimpleResult from './prisonerSimpleResult'
 import PrisonerResult from './prisonerResult'
 import { Location } from './PrisonLocationResult'
 
-export interface OffenderMovementInfo {
-  offenderNo: string
-  createDateTime: string
-  fromAgency: string
-  fromAgencyDescription: string
-  toAgency: string
-  toAgencyDescription: string
-  fromCity: string
-  toCity: string
-  movementType: string
-  movementTypeDescription: string
-  directionCode: string
-  movementDate: string
-  movementTime: string
-  movementReason: string
-  commentText?: string
-}
-
-export interface OffenderBannerInfo {
-  movementDate: string
-  toAgencyDescription: string
-  prisonerName: string
-  /** Where the prisoner is now, which may not be the prison they moved to */
-  currentPrisonId?: string
-}
-
 export interface DamageObligation {
   id: number
   offenderNo: string
@@ -84,13 +58,6 @@ export default class PrisonApiClient {
   async getUsersLocations(): Promise<Location[]> {
     return this.restClient.get({
       path: `/api/users/me/locations`,
-    })
-  }
-
-  async getMovementByOffender(offenderNo: string): Promise<OffenderMovementInfo[]> {
-    return this.restClient.post({
-      path: `/api/movements/offenders?movementType=ADM&latestOnly=false&allBookings=false`,
-      data: [offenderNo],
     })
   }
 

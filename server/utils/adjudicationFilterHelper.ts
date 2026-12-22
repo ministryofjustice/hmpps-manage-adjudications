@@ -6,6 +6,7 @@ import {
   IssueStatus,
   ReportedAdjudicationStatus,
   reportedAdjudicationStatusDisplayName,
+  AdjudicationHistoryFilter,
 } from '../data/ReportedAdjudicationResult'
 import { datePickerDateToMoment, datePickerToApi, momentDateToDatePicker } from './utils'
 import { EstablishmentInformation, FormError } from '../@types/template'
@@ -391,3 +392,9 @@ export enum TransferredReportType {
   OUT = 'OUT',
   ALL = 'ALL',
 }
+
+/** The establishments ticked in the history filter, which can arrive as an array or a comma-separated string */
+export const selectedAgenciesIn = (filter: Pick<AdjudicationHistoryFilter, 'agency'>): string[] =>
+  (Array.isArray(filter.agency) ? filter.agency : String(filter.agency ?? '').split(','))
+    .map(agency => agency.trim())
+    .filter(Boolean)

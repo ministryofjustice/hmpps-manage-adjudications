@@ -145,6 +145,16 @@ export default {
       },
       agent: new AgentConfig(),
     },
+    personLocation: {
+      url: get('PERSON_LOCATION_API_URL', 'http://localhost:8080', requiredInProduction),
+      healthPath: '/health/ping',
+      // Pages still work without this service, so they should not wait long for it
+      timeout: {
+        response: Number(get('PERSON_LOCATION_API_TIMEOUT_RESPONSE', 2000)),
+        deadline: Number(get('PERSON_LOCATION_API_TIMEOUT_DEADLINE', 2000)),
+      },
+      agent: new AgentConfig(),
+    },
     dataInsights: {
       url: get('DATA_INSIGHTS_API_URL', 'http://localhost:8080', requiredInProduction),
       healthPath: '/health/ping',

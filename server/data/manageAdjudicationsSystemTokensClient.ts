@@ -367,7 +367,7 @@ export default class ManageAdjudicationsSystemTokensClient {
   async getPrisonerAdjudicationHistory(
     bookingId: number,
     filter: AdjudicationHistoryFilter,
-    allAgencies: Array<string>,
+    agencies: Array<string>,
     pageRequest: ApiPageRequest,
   ): Promise<ApiPageResponse<ReportedAdjudication>> {
     const path =
@@ -375,7 +375,7 @@ export default class ManageAdjudicationsSystemTokensClient {
       `${(filter.status && `&status=${filter.status}`) || `&status=${allStatuses}`}` +
       `${(filter.fromDate && `&startDate=${momentDateToApi(filter.fromDate)}`) || ''}` +
       `${(filter.toDate && `&endDate=${momentDateToApi(filter.toDate)}`) || ''}` +
-      `${(filter.agency && `&agency=${filter.agency}`) || `&agency=${allAgencies}`}` +
+      `&agency=${agencies}` +
       `${(filter.ada && `&ada=true`) || ''}` +
       `${(filter.pada && `&pada=true`) || ''}` +
       `${(filter.suspended && `&suspended=true`) || ''}`
