@@ -2,6 +2,7 @@ import type { SuperAgentRequest } from 'superagent'
 
 import { stubFor } from './wiremock'
 import { Agency } from '../../server/data/PrisonLocationResult'
+import { PrisonName } from '../../server/data/prisonRegisterApi'
 
 /**
  * Stub getting details for an agency
@@ -26,6 +27,22 @@ const stubPrisonRegisterMockAgency = ({
   })
 
 /**
+ * Stub getting the names of all prisons
+ */
+const stubPrisonRegisterPrisonNames = (prisonNames: PrisonName[]): SuperAgentRequest =>
+  stubFor({
+    request: {
+      method: 'GET',
+      urlPath: '/prisonRegisterApi/prisons/names',
+    },
+    response: {
+      status: 200,
+      headers: { 'Content-Type': 'application/json;charset=UTF-8' },
+      jsonBody: prisonNames,
+    },
+  })
+
+/**
  * Health check
  */
 const stubPrisonRegisterApiPing = (): SuperAgentRequest =>
@@ -41,5 +58,6 @@ const stubPrisonRegisterApiPing = (): SuperAgentRequest =>
 
 export default {
   stubPrisonRegisterMockAgency,
+  stubPrisonRegisterPrisonNames,
   stubPrisonRegisterApiPing,
 }

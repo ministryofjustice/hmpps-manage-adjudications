@@ -194,8 +194,13 @@ context('Transfers flow', () => {
             reportedAdjudication: transferredPrisonersAdjudicationProvedPunishments,
           },
         })
-        cy.task('stubGetMovementByOffender', {
-          response: testData.prisonerMovement({}),
+        cy.task('stubGetPeriodsInCustody', {
+          prisonerNumber: 'A1234AA',
+          periods: [testData.periodInCustody(['MDI', '2030-11-01T10:00:00'], ['LEI', '2030-11-19T15:35:17'])],
+        })
+        cy.task('stubGetAgency', {
+          agencyId: 'LEI',
+          response: { agencyId: 'LEI', description: 'Leeds (HMP)', agencyType: 'PRISON', active: true },
         })
         cy.task('stubGetAgency', {
           agencyId: 'MDI',

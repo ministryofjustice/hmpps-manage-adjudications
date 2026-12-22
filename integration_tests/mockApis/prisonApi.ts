@@ -59,23 +59,9 @@ const stubGetUsersLocations = (response = []): SuperAgentRequest =>
     },
   })
 
-const stubGetMovementByOffender = ({ response = [], status = 200 }): SuperAgentRequest =>
-  stubFor({
-    request: {
-      method: 'POST',
-      url: `/prisonApi/api/movements/offenders?movementType=ADM&latestOnly=false&allBookings=false`,
-    },
-    response: {
-      status,
-      headers: { 'Content-Type': 'application/json;charset=UTF-8' },
-      jsonBody: response,
-    },
-  })
-
 export default {
   stubPing,
   stubGetSecondaryLanguages,
   stubGetBatchPrisonerDetails,
   stubGetUsersLocations,
-  stubGetMovementByOffender,
 }
