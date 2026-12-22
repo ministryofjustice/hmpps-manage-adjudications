@@ -14,7 +14,7 @@ const testData = new TestData()
 
 const getPrisonerImage = jest.fn()
 const getPrisoner = jest.fn()
-const getBatchPrisonerDetails = jest.fn()
+const getPrisoners = jest.fn()
 const postDraftIncidentStatement = jest.fn()
 const startNewDraftAdjudication = jest.fn()
 const getDraftAdjudication = jest.fn()
@@ -32,12 +32,12 @@ jest.mock('../data/hmppsAuthClient')
 jest.mock('../data/hmppsManageUsersClient')
 jest.mock('../data/prisonApiClient', () => {
   return jest.fn().mockImplementation(() => {
-    return { getPrisonerImage, getAgency, getBatchPrisonerDetails }
+    return { getPrisonerImage, getAgency }
   })
 })
 jest.mock('../data/prisonerSearchClient', () => {
   return jest.fn().mockImplementation(() => {
-    return { getPrisoner }
+    return { getPrisoner, getPrisoners }
   })
 })
 jest.mock('../data/manageAdjudicationsSystemTokensClient', () => {
@@ -567,7 +567,7 @@ describe('placeOnReportService', () => {
 
   describe('getAllDraftAdjudicationsForUser', () => {
     it('gets all the users draft reports and enhances them', async () => {
-      getBatchPrisonerDetails.mockResolvedValue([
+      getPrisoners.mockResolvedValue([
         testData.simplePrisoner('A12345', 'JOHN', 'SMITH', '1-2-015'),
         testData.simplePrisoner('G2996UX', 'JACK', 'BURROWS', '1-2-015'),
       ])

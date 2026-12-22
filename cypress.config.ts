@@ -117,7 +117,7 @@ export default defineConfig({
         stubGetLocation: locationsInsidePrisonApi.stubGetLocation,
         stubGetAgency: prisonRegisterApi.stubPrisonRegisterMockAgency,
         stubGetSecondaryLanguages: prisonApi.stubGetSecondaryLanguages,
-        stubGetBatchPrisonerDetails: prisonApi.stubGetBatchPrisonerDetails,
+        stubGetBatchPrisonerDetails: prisonerSearch.stubGetBatchPrisonerDetails,
         stubGetUsersLocations: prisonApi.stubGetUsersLocations,
         stubGetPrisonersAlerts: alertApi.stubGetPrisonersAlerts,
         stubGetMovementByOffender: prisonApi.stubGetMovementByOffender,

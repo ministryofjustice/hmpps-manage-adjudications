@@ -3,6 +3,7 @@ import config from '../config'
 import RestClient from './restClient'
 import PrisonerSearchResult from './prisonerSearchResult'
 import PrisonerResult from './prisonerResult'
+import PrisonerSimpleResult from './prisonerSimpleResult'
 
 export interface PrisonerSearchByPrisonerNumber {
   prisonerIdentifier: string
@@ -35,6 +36,17 @@ export const toPrisonerResult = (prisoner: PrisonerSearchResult): PrisonerResult
   sentenceDetail: { nonParoleDate: prisoner.nonParoleDate },
 })
 
+export const toPrisonerSimpleResult = (prisoner: PrisonerSearchResult): PrisonerSimpleResult => ({
+  offenderNo: prisoner.prisonerNumber,
+  firstName: prisoner.firstName,
+  lastName: prisoner.lastName,
+  assignedLivingUnitDesc: prisoner.cellLocation,
+  agencyId: prisoner.prisonId,
+})
+
+/** Prisoner Search takes at most this many prisoner numbers in one request */
+const prisonerNumbersPerRequest = 1000
+
 export default class PrisonerSearchClient {
   restClient: RestClient
 
@@ -62,5 +74,20 @@ export default class PrisonerSearchClient {
 
   async getPrisoner(prisonerNumber: string): Promise<PrisonerResult> {
     return toPrisonerResult(await this.getPrisonerDetails(prisonerNumber))
+  }
+
+  /** The prisoners with these numbers, in no particular order. Numbers that are not found are left out */
+  async getPrisoners(prisonerNumbers: string[]): Promise<PrisonerSimpleResult[]> {
+    const uniquePrisonerNumbers = Array.from(new Set(prisonerNumbers))
+    const requests = []
+    for (let start = 0; start < uniquePrisonerNumbers.length; start += prisonerNumbersPerRequest) {
+      requests.push(
+        this.restClient.post<PrisonerSearchResult[]>({
+          path: '/prisoner-search/prisoner-numbers',
+          data: { prisonerNumbers: uniquePrisonerNumbers.slice(start, start + prisonerNumbersPerRequest) },
+        }),
+      )
+    }
+    return (await Promise.all(requests)).flat().map(toPrisonerSimpleResult)
   }
 }

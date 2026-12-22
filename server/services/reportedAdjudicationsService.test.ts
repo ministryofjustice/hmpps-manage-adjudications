@@ -36,7 +36,7 @@ const getPreferredLanguage = jest.fn()
 const getSecondaryLanguages = jest.fn()
 const getReportedAdjudication = jest.fn()
 const getNeurodiversitiesForReport = jest.fn()
-const getBatchPrisonerDetails = jest.fn()
+const getPrisoners = jest.fn()
 const getYourCompletedAdjudications = jest.fn()
 const getAllCompletedAdjudications = jest.fn()
 const createDraftFromCompleteAdjudication = jest.fn()
@@ -63,7 +63,6 @@ jest.mock('../data/prisonApiClient', () => {
     return {
       getPreferredLanguage,
       getSecondaryLanguages,
-      getBatchPrisonerDetails,
       getMovementByOffender,
       getDamageObligation,
       getBalances,
@@ -72,7 +71,7 @@ jest.mock('../data/prisonApiClient', () => {
 })
 jest.mock('../data/prisonerSearchClient', () => {
   return jest.fn().mockImplementation(() => {
-    return { getPrisoner }
+    return { getPrisoner, getPrisoners }
   })
 })
 jest.mock('../data/alertApiClient', () => {
@@ -207,7 +206,7 @@ describe('reportedAdjudicationsService', () => {
           lastName: 'Moriarty',
         }),
       ]
-      getBatchPrisonerDetails.mockResolvedValue(batchPrisonerDetails)
+      getPrisoners.mockResolvedValue(batchPrisonerDetails)
       getYourCompletedAdjudications.mockResolvedValue({
         size: 20,
         pageNumber: 0,
@@ -430,7 +429,7 @@ describe('reportedAdjudicationsService', () => {
         testData.prisonerResultSummary({ offenderNo: 'G6415GD', firstName: 'Peter', lastName: 'Smith' }),
       ]
       hmppsManageUsersClient.getUserFromUsername.mockResolvedValue(testData.userFromUsername('TEST_GEN'))
-      getBatchPrisonerDetails.mockResolvedValue(batchPrisonerDetails)
+      getPrisoners.mockResolvedValue(batchPrisonerDetails)
       getAllCompletedAdjudications.mockResolvedValue({
         size: 20,
         pageNumber: 0,
@@ -794,7 +793,7 @@ describe('reportedAdjudicationsService', () => {
           }),
         ],
       })
-      getBatchPrisonerDetails.mockResolvedValue([testData.simplePrisoner('G6123VU', 'JOHN', 'SMITH', '1-0-015')])
+      getPrisoners.mockResolvedValue([testData.simplePrisoner('G6123VU', 'JOHN', 'SMITH', '1-0-015')])
       const defaultFilter: ReportedAdjudicationDISFormFilter = {
         fromDate: moment('03/02/2023', 'DD/MM/YYYY'),
         toDate: moment('05/02/2021', 'DD/MM/YYYY'),
@@ -838,7 +837,7 @@ describe('reportedAdjudicationsService', () => {
           }),
         ],
       })
-      getBatchPrisonerDetails.mockResolvedValue([testData.simplePrisoner('G6123VU', 'JOHN', 'SMITH', '1-0-015')])
+      getPrisoners.mockResolvedValue([testData.simplePrisoner('G6123VU', 'JOHN', 'SMITH', '1-0-015')])
       getAlertsForPrisoner.mockResolvedValue([])
       const defaultFilter: ReportedAdjudicationDISFormFilter = {
         fromDate: moment('03/02/2023', 'DD/MM/YYYY'),
@@ -883,7 +882,7 @@ describe('reportedAdjudicationsService', () => {
           }),
         ],
       })
-      getBatchPrisonerDetails.mockResolvedValue([])
+      getPrisoners.mockResolvedValue([])
       const defaultFilter: ReportedAdjudicationDISFormFilter = {
         fromDate: moment('01/01/2021', 'DD/MM/YYYY'),
         toDate: moment('01/01/2021', 'DD/MM/YYYY'),
@@ -927,7 +926,7 @@ describe('reportedAdjudicationsService', () => {
           }),
         ],
       })
-      getBatchPrisonerDetails.mockResolvedValue([])
+      getPrisoners.mockResolvedValue([])
       getAlertsForPrisoner.mockResolvedValue([])
       const defaultFilter: ReportedAdjudicationDISFormFilter = {
         fromDate: moment('01/01/2021', 'DD/MM/YYYY'),
@@ -1431,7 +1430,7 @@ describe('reportedAdjudicationsService', () => {
         throw errorFromPrisonRegister(responseStatus)
       })
 
-    beforeEach(() => getBatchPrisonerDetails.mockResolvedValue([]))
+    beforeEach(() => getPrisoners.mockResolvedValue([]))
 
     it('shows transferred reports for prisoners who are not in a prison, or whose prison is not known', async () => {
       mockPrisonRegister(404)
@@ -1573,7 +1572,7 @@ describe('reportedAdjudicationsService', () => {
             testData.reportedAdjudication({ chargeNumber: prisonerNumber, prisonerNumber, overrideAgencyId: 'LEI' }),
           ),
         })
-        getBatchPrisonerDetails.mockResolvedValue(prisoners)
+        getPrisoners.mockResolvedValue(prisoners)
         const { content } = await service.getTransferredAdjudicationReports(reportUser, null, null)
         return content.map(report => [report.prisonerNumber, report.overrideAgencyName, report.originatingAgencyName])
       }
@@ -1626,7 +1625,7 @@ describe('reportedAdjudicationsService', () => {
         typeof service.getAwardedPunishmentsAndDamages
       >[1]
 
-      beforeEach(() => getBatchPrisonerDetails.mockResolvedValue(prisoners))
+      beforeEach(() => getPrisoners.mockResolvedValue(prisoners))
 
       it('hides it on the lists of forms to issue and print', async () => {
         getReportedAdjudicationIssueData.mockResolvedValue({ reportedAdjudications: reports })

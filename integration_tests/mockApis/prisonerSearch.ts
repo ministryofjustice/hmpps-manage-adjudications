@@ -84,6 +84,31 @@ type PrisonerDetails = {
   sentenceDetail?: { nonParoleDate?: string }
 }
 
+type BatchPrisonerDetails = {
+  offenderNo: string
+  firstName?: string
+  lastName?: string
+  assignedLivingUnitDesc?: string
+  agencyId?: string
+}
+
+// The specs give prisoners in the shape the pages use; this answers the Prisoner Search bulk lookup with them
+const stubGetBatchPrisonerDetails = (response: BatchPrisonerDetails[] = []): SuperAgentRequest =>
+  stubFor({
+    request: { method: 'POST', urlPath: '/search/prisoner-search/prisoner-numbers' },
+    response: {
+      status: 200,
+      headers: { 'Content-Type': 'application/json;charset=UTF-8' },
+      jsonBody: response.map(prisoner => ({
+        prisonerNumber: prisoner.offenderNo,
+        firstName: prisoner.firstName,
+        lastName: prisoner.lastName,
+        cellLocation: prisoner.assignedLivingUnitDesc,
+        prisonId: prisoner.agencyId,
+      })),
+    },
+  })
+
 const stubGetPrisonerDetails = ({
   prisonerNumber,
   response = {},
@@ -132,4 +157,5 @@ export default {
   stubSearchPrisonerDetails,
   stubGetPrisonerPermissionDetails,
   stubGetPrisonerDetails,
+  stubGetBatchPrisonerDetails,
 }

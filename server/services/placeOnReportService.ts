@@ -327,9 +327,7 @@ export default class PlaceOnReportService {
 
     const prisonerDetails = new Map(
       (
-        await new PrisonApiClient(user.token).getBatchPrisonerDetails(
-          pageResponse.content.map(report => report.prisonerNumber),
-        )
+        await new PrisonerSearchClient(token).getPrisoners(pageResponse.content.map(report => report.prisonerNumber))
       ).map(prisonerDetail => [prisonerDetail.offenderNo, prisonerDetail]),
     )
 

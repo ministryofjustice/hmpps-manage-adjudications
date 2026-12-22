@@ -157,4 +157,57 @@ describe('prisonerSearchClient', () => {
       await expect(client.getPrisoner('A1234AA')).rejects.toMatchObject({ status: 404 })
     })
   })
+
+  describe('getPrisoners', () => {
+    const prisoner = (prisonerNumber: string) => ({
+      prisonerNumber,
+      firstName: 'JOHN',
+      lastName: 'SMITH',
+      prisonId: 'MDI',
+      prisonName: 'Moorland (HMP & YOI)',
+      cellLocation: '1-2-015',
+    })
+
+    it('looks up the prisoners in one request and maps them to the shape the pages use', async () => {
+      fakePrisonerSearchApi
+        .post('/prisoner-search/prisoner-numbers', { prisonerNumbers: ['A1234AA', 'B1234BB'] })
+        .matchHeader('authorization', `Bearer ${token}`)
+        .reply(200, [prisoner('A1234AA'), prisoner('B1234BB')])
+
+      expect(await client.getPrisoners(['A1234AA', 'B1234BB', 'A1234AA'])).toEqual([
+        {
+          offenderNo: 'A1234AA',
+          firstName: 'JOHN',
+          lastName: 'SMITH',
+          assignedLivingUnitDesc: '1-2-015',
+          agencyId: 'MDI',
+        },
+        {
+          offenderNo: 'B1234BB',
+          firstName: 'JOHN',
+          lastName: 'SMITH',
+          assignedLivingUnitDesc: '1-2-015',
+          agencyId: 'MDI',
+        },
+      ])
+    })
+
+    it('splits more than 1,000 prisoners across requests', async () => {
+      const prisonerNumbers = Array.from({ length: 1001 }, (_, i) => `A${String(i).padStart(4, '0')}AA`)
+      fakePrisonerSearchApi
+        .post('/prisoner-search/prisoner-numbers', { prisonerNumbers: prisonerNumbers.slice(0, 1000) })
+        .reply(200, [prisoner(prisonerNumbers[0])])
+        .post('/prisoner-search/prisoner-numbers', { prisonerNumbers: prisonerNumbers.slice(1000) })
+        .reply(200, [prisoner(prisonerNumbers[1000])])
+
+      const prisoners = await client.getPrisoners(prisonerNumbers)
+
+      expect(prisoners.map(({ offenderNo }) => offenderNo)).toEqual([prisonerNumbers[0], prisonerNumbers[1000]])
+      expect(fakePrisonerSearchApi.isDone()).toBe(true)
+    })
+
+    it('makes no request when there are no prisoners', async () => {
+      expect(await client.getPrisoners([])).toEqual([])
+    })
+  })
 })
