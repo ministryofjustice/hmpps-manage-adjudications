@@ -2,11 +2,11 @@
 {% from '../macros/adjudicationHistoryCard.njk' import adjudicationHistoryCard %}
 <div class="govuk-grid-row">
     <div class="govuk-grid-column-full">
-        {% if historyMayBeIncomplete %}
+        {% if currentPeriodNotFound %}
           {{ govukWarningText({
-            text: "We could not check every prison this person has been in, so some adjudications may be missing. Try again later, or choose all bookings.",
+            text: "We could not find when this person’s current period in custody started, so adjudications from all their periods in custody are shown.",
             iconFallbackText: "Warning",
-            attributes: { "data-qa": "adjudication-history-may-be-incomplete" }
+            attributes: { "data-qa": "adjudication-history-current-period-not-found" }
           }) }}
         {% endif %}
         <div class="adjudication-history-card-list" role="list">

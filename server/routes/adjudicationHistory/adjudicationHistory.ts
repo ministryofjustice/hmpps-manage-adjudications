@@ -12,7 +12,6 @@ import {
   fillInAdjudicationHistoryDefaults,
   punishmentCheckboxes,
   reportedAdjudicationStatuses,
-  selectedAgenciesIn,
   uiAdjudicationHistoryFilterFromRequest,
   validate,
 } from '../../utils/adjudicationFilterHelper'
@@ -32,7 +31,7 @@ export default class AdjudicationHistoryRoutes {
     errors: FormError[],
     prisoner: PrisonerResultSummary,
     { allPrisons, prisonsInLatestPeriod }: PrisonsForHistory,
-    historyMayBeIncomplete = false,
+    currentPeriodNotFound = false,
   ): Promise<void> => {
     const establishments = await this.reportedAdjudicationsService.getEstablishmentsForHistoryFilter(
       prisoner,
@@ -54,7 +53,7 @@ export default class AdjudicationHistoryRoutes {
       errors,
       maxDate: formatDateForDatePicker(new Date().toISOString(), 'short'),
       allPrisons,
-      historyMayBeIncomplete,
+      currentPeriodNotFound,
     })
   }
 
@@ -68,17 +67,15 @@ export default class AdjudicationHistoryRoutes {
     const prisons = await this.reportedAdjudicationsService.getPrisonsForHistory(prisonerNumber, user)
     const results = await this.reportedAdjudicationsService.getAdjudicationHistory(
       prisoner,
-      prisons.allPrisons,
+      prisons.latestPeriodCommencedAt,
       filter,
       pageRequestFrom(20, +req.query.pageNumber || 1),
       res.locals.user,
     )
-    // Only the current booking without a chosen establishment needs every prison, so only it can be missing reports
-    const historyMayBeIncomplete =
-      !prisons.complete &&
-      filter.bookingType !== AdjudicationHistoryBookingType.ALL &&
-      selectedAgenciesIn(filter).length === 0
-    return this.renderView(req, res, uiFilter, results, [], prisoner, prisons, historyMayBeIncomplete)
+    // Without the start of the current period in custody, every adjudication is shown
+    const currentPeriodNotFound =
+      filter.bookingType !== AdjudicationHistoryBookingType.ALL && !prisons.latestPeriodCommencedAt
+    return this.renderView(req, res, uiFilter, results, [], prisoner, prisons, currentPeriodNotFound)
   }
 
   submit = async (req: Request, res: Response): Promise<void> => {

@@ -42,7 +42,7 @@ beforeEach(() => {
   reportedAdjudicationsService.getPrisonsForHistory.mockResolvedValue({
     allPrisons: [moorland, altcourse, brinsford],
     prisonsInLatestPeriod: [altcourse, brinsford],
-    complete: true,
+    latestPeriodCommencedAt: '2030-11-01T10:00:00',
   })
 
   reportedAdjudicationsService.getEstablishmentsForHistoryFilter.mockImplementation(
@@ -99,16 +99,16 @@ describe('GET /adjudication-history', () => {
       })
   })
 
-  it('should offer the establishments in the latest period in custody and search all of them', () => {
+  it('should offer the establishments in the latest period in custody and search from when it began', () => {
     return request(app)
       .get(adjudicationUrls.adjudicationHistory.urls.start('G7234VB'))
       .expect(response => {
-        expect(response.text).toContain('Establishment (current booking only)')
+        expect(response.text).toContain('Establishment (current period in custody only)')
         expect(response.text).toContain('Altcourse (HMP)')
         expect(response.text).toContain('Brinsford (HMP)')
         expect(response.text).not.toContain('value="MDI"')
-        const [, prisonsSearched] = reportedAdjudicationsService.getAdjudicationHistory.mock.calls[0]
-        expect(prisonsSearched.map(({ agency }) => agency)).toEqual(['MDI', 'ATI', 'BSI'])
+        const [, periodStart] = reportedAdjudicationsService.getAdjudicationHistory.mock.calls[0]
+        expect(periodStart).toEqual('2030-11-01T10:00:00')
       })
   })
 
@@ -118,7 +118,7 @@ describe('GET /adjudication-history', () => {
     return request(app)
       .get(adjudicationUrls.adjudicationHistory.urls.start('G7234VB'))
       .expect(response => {
-        expect(response.text).not.toContain('Establishment (current booking only)')
+        expect(response.text).not.toContain('Establishment (current period in custody only)')
         expect(response.text).not.toContain('Altcourse (HMP)')
         expect(response.text).not.toContain('Brinsford (HMP)')
         expect(response.text).toContain('MDI-100001')
@@ -126,41 +126,38 @@ describe('GET /adjudication-history', () => {
       })
   })
 
-  describe('when a prison lookup has failed', () => {
+  describe('when the start of the current period in custody is not known', () => {
     beforeEach(() => {
       reportedAdjudicationsService.getPrisonsForHistory.mockResolvedValue({
         allPrisons: [{ agency: 'MDI', agencyDescription: 'Moorland (HMP)' }],
         prisonsInLatestPeriod: [],
-        complete: false,
+        latestPeriodCommencedAt: null,
       })
     })
 
-    it('says the current booking may be missing adjudications', () => {
+    it('says that adjudications from every period in custody are shown', () => {
       return request(app)
         .get(adjudicationUrls.adjudicationHistory.urls.start('G7234VB'))
         .expect(response => {
-          expect(response.text).toContain('some adjudications may be missing')
+          expect(response.text).toContain('adjudications from all their periods in custody are shown')
           expect(response.text).toContain('MDI-100001')
         })
     })
 
-    it.each([
-      ['all bookings are chosen', '?bookingType=all'],
-      ['an establishment is chosen', '?bookingType=current&agency=MDI'],
-    ])('says nothing is missing when %s, since every prison is not needed', (_, query) => {
+    it('says nothing when all periods in custody are chosen', () => {
       return request(app)
-        .get(`${adjudicationUrls.adjudicationHistory.urls.start('G7234VB')}${query}`)
+        .get(`${adjudicationUrls.adjudicationHistory.urls.start('G7234VB')}?bookingType=all`)
         .expect(response => {
-          expect(response.text).not.toContain('some adjudications may be missing')
+          expect(response.text).not.toContain('adjudications from all their periods in custody are shown')
         })
     })
   })
 
-  it('should not say adjudications may be missing when every lookup worked', () => {
+  it('should not say that every period is shown when the current period was found', () => {
     return request(app)
       .get(adjudicationUrls.adjudicationHistory.urls.start('G7234VB'))
       .expect(response => {
-        expect(response.text).not.toContain('some adjudications may be missing')
+        expect(response.text).not.toContain('adjudications from all their periods in custody are shown')
       })
   })
 

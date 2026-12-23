@@ -364,30 +364,11 @@ export default class ManageAdjudicationsSystemTokensClient {
     })
   }
 
+  /** A prisoner's adjudications. With no agencies, those from every establishment are returned */
   async getPrisonerAdjudicationHistory(
-    bookingId: number,
-    filter: AdjudicationHistoryFilter,
-    agencies: Array<string>,
-    pageRequest: ApiPageRequest,
-  ): Promise<ApiPageResponse<ReportedAdjudication>> {
-    const path =
-      `/reported-adjudications/booking/${bookingId}?page=${pageRequest.number}&size=${pageRequest.size}` +
-      `${(filter.status && `&status=${filter.status}`) || `&status=${allStatuses}`}` +
-      `${(filter.fromDate && `&startDate=${momentDateToApi(filter.fromDate)}`) || ''}` +
-      `${(filter.toDate && `&endDate=${momentDateToApi(filter.toDate)}`) || ''}` +
-      `&agency=${agencies}` +
-      `${(filter.ada && `&ada=true`) || ''}` +
-      `${(filter.pada && `&pada=true`) || ''}` +
-      `${(filter.suspended && `&suspended=true`) || ''}`
-
-    return this.restClient.get({
-      path,
-    })
-  }
-
-  async getPrisonerAdjudicationHistoryAllBookings(
     prisonerNumber: string,
     filter: AdjudicationHistoryFilter,
+    agencies: Array<string>,
     pageRequest: ApiPageRequest,
   ): Promise<ApiPageResponse<ReportedAdjudication>> {
     const path =
@@ -395,6 +376,7 @@ export default class ManageAdjudicationsSystemTokensClient {
       `${(filter.status && `&status=${filter.status}`) || `&status=${allStatuses}`}` +
       `${(filter.fromDate && `&startDate=${momentDateToApi(filter.fromDate)}`) || ''}` +
       `${(filter.toDate && `&endDate=${momentDateToApi(filter.toDate)}`) || ''}` +
+      `${(agencies.length && `&agency=${agencies}`) || ''}` +
       `${(filter.ada && `&ada=true`) || ''}` +
       `${(filter.pada && `&pada=true`) || ''}` +
       `${(filter.suspended && `&suspended=true`) || ''}`

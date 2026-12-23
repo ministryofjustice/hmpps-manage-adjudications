@@ -35,7 +35,7 @@ context('Adjudication history', () => {
   })
 
   it('sends page view events to HMPPS Audit', () => {
-    cy.task('stubGetPrisonerAdjudicationHistory', { bookingId: '123', number: 0, allContent: [] })
+    cy.task('stubGetPrisonerAdjudicationHistory', { number: 0, allContent: [] })
 
     const pageUrl = adjudicationUrls.adjudicationHistory.urls.start('G6415GD')
     cy.visit(pageUrl)
@@ -55,7 +55,7 @@ context('Adjudication history', () => {
   })
 
   it('should say when there are no results', () => {
-    cy.task('stubGetPrisonerAdjudicationHistory', { bookingId: '123', number: 0, allContent: [] })
+    cy.task('stubGetPrisonerAdjudicationHistory', { number: 0, allContent: [] })
 
     cy.visit(adjudicationUrls.adjudicationHistory.urls.start('G6415GD'))
     const adjudicationHistoryPage: AdjudicationHistoryPage = Page.verifyOnPage(AdjudicationHistoryPage)
@@ -79,7 +79,6 @@ context('Adjudication history', () => {
       highProfilePrisoners: ['G6415GD'],
     })
     cy.task('stubGetPrisonerAdjudicationHistory', {
-      bookingId: '123',
       number: 0,
       allContent: [
         testData.reportedAdjudication({
@@ -98,7 +97,7 @@ context('Adjudication history', () => {
   })
 
   it('should offer every prison in the filter for any other prisoner', () => {
-    cy.task('stubGetPrisonerAdjudicationHistory', { bookingId: '123', number: 0, allContent: [] })
+    cy.task('stubGetPrisonerAdjudicationHistory', { number: 0, allContent: [] })
 
     cy.visit(adjudicationUrls.adjudicationHistory.urls.start('G6415GD'))
     const adjudicationHistoryPage: AdjudicationHistoryPage = Page.verifyOnPage(AdjudicationHistoryPage)
@@ -106,19 +105,34 @@ context('Adjudication history', () => {
     adjudicationHistoryPage.establishmentFilters().should('have.length', 2).and('contain.text', 'Leeds (HMP)')
   })
 
-  it('should still show the history when the Person Location API is unavailable', () => {
+  it('should show every period in custody, and say so, when the Person Location API is unavailable', () => {
     cy.task('stubGetPeriodsInCustody', { prisonerNumber: 'G6415GD', status: 503 })
     cy.task('stubGetPrisonerAdjudicationHistory', {
-      bookingId: '123',
       number: 0,
       allContent: [testData.reportedAdjudication({ chargeNumber: '1', prisonerNumber: 'G6415GD' })],
+      filter: {},
     })
 
     cy.visit(adjudicationUrls.adjudicationHistory.urls.start('G6415GD'))
     const adjudicationHistoryPage: AdjudicationHistoryPage = Page.verifyOnPage(AdjudicationHistoryPage)
 
-    cy.contains('Establishment (current booking only)').should('not.exist')
+    cy.contains('Establishment (current period in custody only)').should('not.exist')
+    cy.get('[data-qa="adjudication-history-current-period-not-found"]').should('exist')
     adjudicationHistoryPage.card().should('contain.text', 'Happened at: Moorland (HMP & YOI)')
+  })
+
+  it('should show every period in custody when chosen', () => {
+    cy.task('stubGetPrisonerAdjudicationHistory', {
+      number: 0,
+      allContent: [testData.reportedAdjudication({ chargeNumber: '1', prisonerNumber: 'G6415GD' })],
+      filter: {},
+    })
+
+    cy.visit(`${adjudicationUrls.adjudicationHistory.urls.start('G6415GD')}?bookingType=all`)
+    const adjudicationHistoryPage: AdjudicationHistoryPage = Page.verifyOnPage(AdjudicationHistoryPage)
+
+    cy.get('[data-qa="adjudication-history-current-period-not-found"]').should('not.exist')
+    adjudicationHistoryPage.card().should('have.length', 1)
   })
 
   it('should display the results correctly - no punishments present', () => {
@@ -140,7 +154,6 @@ context('Adjudication history', () => {
       })
     })
     cy.task('stubGetPrisonerAdjudicationHistory', {
-      bookingId: '123',
       number: 0,
       allContent: manyReportedAdjudications,
     })
@@ -182,7 +195,6 @@ context('Adjudication history', () => {
       })
     })
     cy.task('stubGetPrisonerAdjudicationHistory', {
-      bookingId: '123',
       number: 0,
       allContent: manyReportedAdjudications,
     })
@@ -209,7 +221,6 @@ context('Adjudication history', () => {
   })
   it('should contain the link to the report', () => {
     cy.task('stubGetPrisonerAdjudicationHistory', {
-      bookingId: '123',
       number: 0,
       allContent: [
         testData.reportedAdjudication({
@@ -298,12 +309,10 @@ context('Adjudication history', () => {
       })
     })
     cy.task('stubGetPrisonerAdjudicationHistory', {
-      bookingId: '123',
       number: 0,
       allContent: manyReportedAdjudications,
     })
     cy.task('stubGetPrisonerAdjudicationHistory', {
-      bookingId: '123',
       number: 1,
       allContent: manyReportedAdjudications,
     })
@@ -319,9 +328,13 @@ context('Adjudication history', () => {
   })
 
   it('filtering should work', () => {
-    cy.task('stubGetPrisonerAdjudicationHistory', { bookingId: '123', number: 0, allContent: [] })
+    // The chosen date from is later than the start of the period in custody, so it is the one searched from
+    cy.task('stubGetPeriodsInCustody', {
+      prisonerNumber: 'G6415GD',
+      periods: [testData.periodInCustody(['MDI', '2022-10-01T10:00:00'], ['LEI', '2022-10-19T15:35:17'])],
+    })
+    cy.task('stubGetPrisonerAdjudicationHistory', { number: 0, allContent: [], filter: { fromDate: '2022-10-01' } })
     cy.task('stubGetPrisonerAdjudicationHistory', {
-      bookingId: '123',
       number: 0,
       allContent: [
         testData.reportedAdjudication({
@@ -395,7 +408,6 @@ context('Adjudication history - as ALO', () => {
 
   it('should contain the link to the report and go the reviewer page', () => {
     cy.task('stubGetPrisonerAdjudicationHistory', {
-      bookingId: '123',
       number: 0,
       allContent: [
         testData.reportedAdjudication({
