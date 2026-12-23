@@ -1603,7 +1603,7 @@ export default class ReportedAdjudicationsService {
     } catch (error) {
       logger.error(
         error,
-        'Could not look up periods in custody: adjudication history is shown without its prison filter',
+        'Could not look up periods in custody: adjudication history shows every period, without its prison filter',
       )
       return null
     }
@@ -1657,7 +1657,12 @@ export default class ReportedAdjudicationsService {
     if (filter.bookingType === AdjudicationHistoryBookingType.ALL) {
       results = await client.getPrisonerAdjudicationHistory(prisoner.prisonerNumber, filter, [], pageRequest)
     } else {
-      const periodStart = latestPeriodCommencedAt ? moment(latestPeriodCommencedAt).startOf('day') : undefined
+      // Only the day matters, as the API searches whole days
+      const periodStart = latestPeriodCommencedAt ? moment(latestPeriodCommencedAt, 'YYYY-MM-DD') : undefined
+      if (periodStart && filter.toDate?.isBefore(periodStart, 'day')) {
+        // The chosen dates end before the current period in custody began
+        return { size: pageRequest.size, number: pageRequest.number, totalElements: 0, content: [] }
+      }
       // A date chosen by the user only narrows the current period, it cannot reach back before it
       const fromDate =
         periodStart && filter.fromDate ? moment.max(periodStart, filter.fromDate) : (periodStart ?? filter.fromDate)

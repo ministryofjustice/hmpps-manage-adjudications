@@ -367,7 +367,7 @@ export default class ManageAdjudicationsSystemTokensClient {
   /** A prisoner's adjudications. With no agencies, those from every establishment are returned */
   async getPrisonerAdjudicationHistory(
     prisonerNumber: string,
-    filter: AdjudicationHistoryFilter,
+    filter: Omit<AdjudicationHistoryFilter, 'bookingType' | 'agency'>,
     agencies: Array<string>,
     pageRequest: ApiPageRequest,
   ): Promise<ApiPageResponse<ReportedAdjudication>> {

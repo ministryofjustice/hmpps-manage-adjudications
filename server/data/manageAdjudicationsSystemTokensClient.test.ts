@@ -38,7 +38,6 @@ describe('manageAdjudicationsSystemTokensClient', () => {
   describe('getPrisonerAdjudicationHistory', () => {
     const page = { size: 20, number: 0, totalElements: 0, content: [] as never[] }
     const filter = {
-      bookingType: undefined as never,
       status: ReportedAdjudicationStatus.CHARGE_PROVED,
       fromDate: moment('2030-11-01'),
       ada: true,

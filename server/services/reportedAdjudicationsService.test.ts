@@ -1847,7 +1847,7 @@ describe('reportedAdjudicationsService', () => {
       })
     })
 
-    it('searches a place that Prison Register does not know, by its code, but does not offer it', async () => {
+    it('names a place that Prison Register does not know by its code, but does not offer it', async () => {
       getPeriodsInCustody.mockResolvedValue([
         testData.periodInCustody(['ZZGHI', '2030-11-01T10:00:00'], ['MDI', '2030-11-02T10:00:00']),
       ])
@@ -1966,6 +1966,64 @@ describe('reportedAdjudicationsService', () => {
     it('searches every period in custody when the start of the latest one is not known', async () => {
       await service.getAdjudicationHistory(prisoner, null, current, pageRequest, user)
       expect(searchedFrom()).toBeUndefined()
+    })
+
+    it('keeps a chosen date from when the start of the latest period is not known', async () => {
+      await service.getAdjudicationHistory(
+        prisoner,
+        null,
+        { ...current, fromDate: moment('2029-01-01') },
+        pageRequest,
+        user,
+      )
+      expect(searchedFrom()).toEqual('2029-01-01')
+    })
+
+    it('uses the start of the latest period even when that period has ended', async () => {
+      // The latest period is the current one for the history, as the current booking was, after release
+      await service.getAdjudicationHistory(prisoner, '2030-11-01T10:00:00', current, pageRequest, user)
+      expect(searchedFrom()).toEqual('2030-11-01')
+      expect(getPrisonerAdjudicationHistory.mock.calls[0][1].toDate).toBeUndefined()
+    })
+
+    it.each([
+      ['with no date from', {}],
+      ['with a date from', { fromDate: moment('2029-01-01') }],
+    ])(
+      'finds nothing, without asking the API, if the chosen dates end before the period began, %s',
+      async (_, from) => {
+        const result = await service.getAdjudicationHistory(
+          prisoner,
+          '2030-11-01T10:00:00',
+          { ...current, ...from, toDate: moment('2030-10-31') },
+          pageRequest,
+          user,
+        )
+        expect(getPrisonerAdjudicationHistory).not.toHaveBeenCalled()
+        expect(result).toEqual({ size: 20, number: 1, totalElements: 0, content: [] })
+      },
+    )
+
+    it('still searches if the chosen dates end on the day the period began', async () => {
+      await service.getAdjudicationHistory(
+        prisoner,
+        '2030-11-01T10:00:00',
+        { ...current, toDate: moment('2030-11-01') },
+        pageRequest,
+        user,
+      )
+      expect(searchedFrom()).toEqual('2030-11-01')
+    })
+
+    it('does not filter by establishment when all periods are chosen', async () => {
+      await service.getAdjudicationHistory(
+        prisoner,
+        '2030-11-01T10:00:00',
+        { bookingType: AdjudicationHistoryBookingType.ALL, status: allStatuses, agency: 'MDI' },
+        pageRequest,
+        user,
+      )
+      expect(getPrisonerAdjudicationHistory).toHaveBeenCalledWith('G6123VU', expect.anything(), [], pageRequest)
     })
 
     it('searches every period in custody, from any chosen date, when all periods are chosen', async () => {
