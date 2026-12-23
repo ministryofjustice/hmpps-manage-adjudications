@@ -35,6 +35,41 @@ describe('manageAdjudicationsSystemTokensClient', () => {
     nock.cleanAll()
   })
 
+  describe('getPrisonerAdjudicationHistory', () => {
+    const page = { size: 20, number: 0, totalElements: 0, content: [] as never[] }
+    const filter = {
+      status: ReportedAdjudicationStatus.CHARGE_PROVED,
+      fromDate: moment('2030-11-01'),
+      ada: true,
+    }
+
+    it('searches by prison number at the chosen establishments', async () => {
+      fakeManageAdjudicationsApi
+        .get('/reported-adjudications/bookings/prisoner/G6123VU')
+        .query({
+          page: '0',
+          size: '20',
+          status: 'CHARGE_PROVED',
+          startDate: '2030-11-01',
+          agency: 'MDI,LEI',
+          ada: 'true',
+        })
+        .matchHeader('authorization', `Bearer ${token}`)
+        .reply(200, page)
+
+      expect(await client.getPrisonerAdjudicationHistory('G6123VU', filter, ['MDI', 'LEI'], page)).toEqual(page)
+    })
+
+    it('leaves out the establishments when none is chosen', async () => {
+      fakeManageAdjudicationsApi
+        .get('/reported-adjudications/bookings/prisoner/G6123VU')
+        .query({ page: '0', size: '20', status: 'CHARGE_PROVED', startDate: '2030-11-01', ada: 'true' })
+        .reply(200, page)
+
+      expect(await client.getPrisonerAdjudicationHistory('G6123VU', filter, [], page)).toEqual(page)
+    })
+  })
+
   describe('getYourCompletedAdjudications', () => {
     const content = [
       testData.reportedAdjudication({

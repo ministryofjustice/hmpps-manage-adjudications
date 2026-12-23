@@ -103,12 +103,15 @@ interface OffenderBannerInfo {
 }
 
 export type PrisonsForHistory = {
-  /** Every prison, for prison names and for searching all prisons */
+  /** Every prison, for prison names */
   allPrisons: EstablishmentInformation[]
   /** Where the prisoner has been in their latest period in custody, to offer in the filter */
   prisonsInLatestPeriod: EstablishmentInformation[]
-  /** False when Prison Register or Person Location could not be reached, so allPrisons may be missing some */
-  complete: boolean
+  /**
+   * When the prisoner's latest period in custody began, which is where the current period's history starts.
+   * Null when they have no period in custody or Person Location could not be reached
+   */
+  latestPeriodCommencedAt: string | null
 }
 
 export default class ReportedAdjudicationsService {
@@ -1586,7 +1589,7 @@ export default class ReportedAdjudicationsService {
           prisonId => !prisonNames || nameByPrisonId.has(prisonId),
         ),
       ),
-      complete: Boolean(prisonNames && periodsInCustody),
+      latestPeriodCommencedAt: periodsInCustody?.at(-1)?.commencedAt ?? null,
     }
   }
 
@@ -1600,7 +1603,7 @@ export default class ReportedAdjudicationsService {
     } catch (error) {
       logger.error(
         error,
-        'Could not look up periods in custody: adjudication history is shown without its prison filter',
+        'Could not look up periods in custody: adjudication history shows every period, without its prison filter',
       )
       return null
     }
@@ -1631,9 +1634,13 @@ export default class ReportedAdjudicationsService {
     )
   }
 
+  /**
+   * The current period's history runs from the day the latest period in custody began. Without that date
+   * (latestPeriodCommencedAt is null) every adjudication is returned, and the page says why
+   */
   async getAdjudicationHistory(
     prisoner: PrisonerResultSummary,
-    allPrisons: EstablishmentInformation[],
+    latestPeriodCommencedAt: string | null,
     filter: AdjudicationHistoryFilter,
     pageRequest: ApiPageRequest,
     user: User,
@@ -1644,26 +1651,25 @@ export default class ReportedAdjudicationsService {
       token = await this.hmppsAuthClient.getSystemClientToken(user.username)
     }
     const selectedAgencies = selectedAgenciesIn(filter)
-    // The API returns nothing for prisons left out of this list. A prisoner can have charges on this booking from
-    // before their latest period in custody, so without a selection it must not be cut down to the prisons offered
-    // in the filter. A selection needs no other prisons, so it works even when allPrisons could not be looked up
-    const agencyIds = selectedAgencies.length ? selectedAgencies : allPrisons.map(agencyInfo => agencyInfo.agency)
+    const client = new ManageAdjudicationsSystemTokensClient(token, user)
 
-    let results = {} as ApiPageResponse<ReportedAdjudication>
+    let results: ApiPageResponse<ReportedAdjudication>
     if (filter.bookingType === AdjudicationHistoryBookingType.ALL) {
-      results = await new ManageAdjudicationsSystemTokensClient(token, user).getPrisonerAdjudicationHistoryAllBookings(
-        prisoner.prisonerNumber,
-        filter,
-        pageRequest,
-      )
-    } else if (agencyIds.length === 0) {
-      // Both prison lookups failed, so there is no prison to search. The page says the history may be incomplete
-      return { size: pageRequest.size, number: pageRequest.number, totalElements: 0, content: [] }
+      results = await client.getPrisonerAdjudicationHistory(prisoner.prisonerNumber, filter, [], pageRequest)
     } else {
-      results = await new ManageAdjudicationsSystemTokensClient(token, user).getPrisonerAdjudicationHistory(
-        prisoner.bookingId,
-        filter,
-        agencyIds,
+      // Only the day matters, as the API searches whole days
+      const periodStart = latestPeriodCommencedAt ? moment(latestPeriodCommencedAt, 'YYYY-MM-DD') : undefined
+      if (periodStart && filter.toDate?.isBefore(periodStart, 'day')) {
+        // The chosen dates end before the current period in custody began
+        return { size: pageRequest.size, number: pageRequest.number, totalElements: 0, content: [] }
+      }
+      // A date chosen by the user only narrows the current period, it cannot reach back before it
+      const fromDate =
+        periodStart && filter.fromDate ? moment.max(periodStart, filter.fromDate) : (periodStart ?? filter.fromDate)
+      results = await client.getPrisonerAdjudicationHistory(
+        prisoner.prisonerNumber,
+        { ...filter, fromDate },
+        selectedAgencies,
         pageRequest,
       )
     }

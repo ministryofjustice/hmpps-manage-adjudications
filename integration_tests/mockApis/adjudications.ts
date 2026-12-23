@@ -1185,27 +1185,20 @@ const stubPrisonerActivePunishments = ({ bookingId, response }): SuperAgentReque
     },
   })
 
+/** By default, the history from the start of the latest period in custody that the history tests stub */
 const stubGetPrisonerAdjudicationHistory = ({
-  bookingId = '123',
+  prisonerNumber = 'G6415GD',
   number = 0,
   size = 20,
   allContent = [],
-  filter = {
-    status: null,
-    toDate: null,
-    fromDate: null,
-    agency: null,
-    ada: null,
-    pada: null,
-    suspended: null,
-  },
+  filter = { fromDate: '2030-11-01' },
 }: {
-  bookingId: string
+  prisonerNumber?: string
   number: number
-  size: number
+  size?: number
   allContent: unknown[]
-  filter: {
-    status: ReportedAdjudicationStatus
+  filter?: {
+    status?: ReportedAdjudicationStatus
     fromDate?: string
     toDate?: string
     agency?: string
@@ -1219,13 +1212,12 @@ const stubGetPrisonerAdjudicationHistory = ({
     number,
   }
   const apiResponse = apiPageResponseFrom(apiRequest, allContent)
-  const agencies = 'MDI,LEI'
   const path =
-    `/adjudications/reported-adjudications/booking/${bookingId}?page=${number}&size=${size}` +
+    `/adjudications/reported-adjudications/bookings/prisoner/${prisonerNumber}?page=${number}&size=${size}` +
     `${(filter.status && `&status=${filter.status}`) || `&status=${allStatuses}`}` +
     `${(filter.fromDate && `&startDate=${filter.fromDate}`) || ''}` +
     `${(filter.toDate && `&endDate=${filter.toDate}`) || ''}` +
-    `${(filter.agency && `&agency=${filter.agency}`) || `&agency=${agencies}`}` +
+    `${(filter.agency && `&agency=${filter.agency}`) || ''}` +
     `${(filter.ada && `&ada=true`) || ''}` +
     `${(filter.pada && `&pada=true`) || ''}` +
     `${(filter.suspended && `&suspended=true`) || ''}`
