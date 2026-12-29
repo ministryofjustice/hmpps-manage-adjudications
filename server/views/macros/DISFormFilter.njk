@@ -9,7 +9,7 @@
     <h2 class="govuk-heading-m">{{ params.dateTitle }}</h2>
     <input type="hidden" name="_csrf" value="{{ params.csrfToken }}"/>
     {% set filterError = params.errors | findErrors(['fromDate[date]', 'locationId']) %}
-    {% set filterErrorField = 'locationId' if params.errors | findErrors(['locationId']) else 'fromDate[date]' %}
+    {% set filterErrorField = 'fromDate[date]' if params.errors | findErrors(['fromDate[date]']) else 'locationId' %}
     <div {% if filterError %}class="govuk-form-group--error"{% endif %} data-qa='filter-bar'>
       {% if filterError %}
         <p id="{{ filterErrorField }}-error" class="govuk-error-message">
