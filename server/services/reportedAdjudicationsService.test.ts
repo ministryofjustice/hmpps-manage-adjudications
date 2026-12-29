@@ -1635,6 +1635,21 @@ describe('reportedAdjudicationsService', () => {
         expect(PrisonerSearchClient).toHaveBeenCalledWith(token)
       })
 
+      it('names a prisoner who is now outside the user’s caseloads, as the report itself does', async () => {
+        getTransferredAdjudications.mockResolvedValue({
+          content: [
+            testData.reportedAdjudication({ chargeNumber: '1', prisonerNumber: 'A1234AA', overrideAgencyId: 'LEI' }),
+          ],
+        })
+        getPrisoners.mockResolvedValue([
+          { ...testData.simplePrisoner('A1234AA', 'JOHN', 'SMITH', 'LEI-1-2-015'), agencyId: 'LEI' },
+        ])
+
+        const { content } = await service.getTransferredAdjudicationReports(userWithCaseLoads, null, null)
+
+        expect(content.map(report => report.friendlyName)).toEqual(['John Smith'])
+      })
+
       it('hides where a high-profile prisoner moved to, but not other prisoners', async () => {
         expect(await getReports([prisonerAt('LEI'), prisonerAt('LEI', 'A1234AA')])).toEqual([
           ['G6123VU', 'Restricted', 'Moorland (HMP & YOI)'],
