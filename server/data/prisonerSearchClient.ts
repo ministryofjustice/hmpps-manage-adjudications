@@ -33,6 +33,7 @@ export const toPrisonerResult = (prisoner: PrisonerSearchResult): PrisonerResult
   bookingId: prisoner.bookingId ? Number(prisoner.bookingId) : undefined,
   dateOfBirth: prisoner.dateOfBirth,
   physicalAttributes: { gender: prisoner.gender },
+  // The date set by hand in NOMIS if there is one, otherwise the calculated date. Prison API gave only the calculated date
   sentenceDetail: { nonParoleDate: prisoner.nonParoleDate },
 })
 
