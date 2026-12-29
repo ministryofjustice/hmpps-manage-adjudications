@@ -638,7 +638,8 @@ export default class TestData {
     language?: string
     assignedLivingUnitDesc?: string
     agencyId?: string
-  }): PrisonerResultSummary => {
+    // language is read from Prison API for the DIS forms only (IR-2097); browser tests stub it from here
+  }): PrisonerResultSummary & { language?: string } => {
     return {
       offenderNo,
       firstName,

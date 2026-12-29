@@ -13,6 +13,7 @@ import {
 
 import HmppsAuthClient from '../data/hmppsAuthClient'
 import PrisonApiClient from '../data/prisonApiClient'
+import PrisonerSearchClient from '../data/prisonerSearchClient'
 import ManageAdjudicationsSystemTokensClient from '../data/manageAdjudicationsSystemTokensClient'
 
 import PrisonerResult from '../data/prisonerResult'
@@ -81,7 +82,7 @@ export default class PlaceOnReportService {
 
   async getPrisonerDetails(prisonerNumber: string, user: User): Promise<PrisonerResultSummary> {
     const token = await this.hmppsAuthClient.getSystemClientToken(user.username)
-    const prisoner = await new PrisonApiClient(token).getPrisonerDetails(prisonerNumber)
+    const prisoner = await new PrisonerSearchClient(token).getPrisoner(prisonerNumber)
     const restricted = await this.highProfilePrisonerService.isRestricted(
       { prisonerNumber: prisoner.offenderNo, prisonId: prisoner.agencyId },
       user,
