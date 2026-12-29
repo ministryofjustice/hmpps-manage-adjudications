@@ -141,6 +141,17 @@ describe('prisonerSearchClient', () => {
       })
     })
 
+    it('uses the non-parole date Prisoner Search gives, which is the override when there is one', async () => {
+      // Prisoner Search has already chosen between the two dates, so it does not send the calculated one as well
+      fakePrisonerSearchApi
+        .get('/prisoner/A1234AA')
+        .reply(200, { prisonerNumber: 'A1234AA', nonParoleDate: '2031-05-06' })
+
+      const prisoner = await client.getPrisoner('A1234AA')
+
+      expect(prisoner.sentenceDetail.nonParoleDate).toEqual('2031-05-06')
+    })
+
     it('leaves out the booking ID when Prisoner Search has none', async () => {
       fakePrisonerSearchApi.get('/prisoner/A1234AA').reply(200, { prisonerNumber: 'A1234AA', prisonId: 'OUT' })
 
