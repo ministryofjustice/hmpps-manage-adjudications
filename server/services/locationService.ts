@@ -3,6 +3,7 @@ import LocationsInsidePrisonApiClient from '../data/locationsInsidePrisonApiClie
 import { Location, AgencyId, Agency, IncidentLocation, LocationsApiLocation } from '../data/PrisonLocationResult'
 import { User } from '../data/hmppsManageUsersClient'
 import { PrisonRegisterApi } from '../data/prisonRegisterApi'
+import { isCentralAdminCaseload } from '../utils/utils'
 
 export default class LocationService {
   constructor(private readonly hmppsAuthClient: HmppsAuthClient) {}
@@ -12,10 +13,10 @@ export default class LocationService {
     return new PrisonRegisterApi(token).getAgency(agencyId)
   }
 
-  /** The wings of the user's active caseload, by name */
+  /** The wings of the user's active caseload, by name. Central Admin is not a prison, so it has none */
   async getLocationsForUser(user: User): Promise<Location[]> {
     const prisonId = user.meta?.caseLoadId ?? user.activeCaseLoadId
-    if (!prisonId) return []
+    if (!prisonId || isCentralAdminCaseload(prisonId)) return []
     const token = await this.hmppsAuthClient.getSystemClientToken(user.username)
     const wings = await new LocationsInsidePrisonApiClient(token).getResidentialFirstLevel(prisonId)
     return wings

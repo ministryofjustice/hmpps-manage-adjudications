@@ -63,7 +63,7 @@ export const formatLocation = (locationName: string): string => {
   return locationName
 }
 
-function isCentralAdminCaseload(caseloadId: string): boolean {
+export function isCentralAdminCaseload(caseloadId: string): boolean {
   return caseloadId === 'CADM_I'
 }
 

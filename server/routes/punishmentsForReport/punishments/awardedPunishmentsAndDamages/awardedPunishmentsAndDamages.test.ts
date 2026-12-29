@@ -97,6 +97,21 @@ describe('GET /awarded-punishments-and-damages', () => {
           expect(response.text).toContain('Tovey, Peter G6123VU')
         })
     })
+    it('says so, and lists nobody, if the wing in the link is not available', () => {
+      return request(app)
+        .get(
+          adjudicationUrls.awardedPunishmentsAndDamages.urls.filter({ hearingDate: '04/12/2022', locationId: '25538' }),
+        )
+        .expect('Content-Type', /html/)
+        .expect(response => {
+          expect(response.text).toContain(
+            'The residential location you chose is not available. Select another location or clear the filter',
+          )
+          expect(response.text).not.toContain('G7234VB')
+          expect(response.text).not.toContain('There are no hearing')
+          expect(reportedAdjudicationsService.getAwardedPunishmentsAndDamages).not.toHaveBeenCalled()
+        })
+    })
   })
 
   describe('without results', () => {

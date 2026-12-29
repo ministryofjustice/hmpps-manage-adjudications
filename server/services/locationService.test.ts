@@ -489,5 +489,12 @@ describe('locationService', () => {
       expect(result).toEqual([])
       expect(getResidentialFirstLevel).not.toHaveBeenCalled()
     })
+
+    it('lists no wings for the Central Admin caseload, which is not a prison', async () => {
+      const result = await service.getLocationsForUser({ ...user, meta: { caseLoadId: 'CADM_I' } } as typeof user)
+
+      expect(result).toEqual([])
+      expect(getResidentialFirstLevel).not.toHaveBeenCalled()
+    })
   })
 })

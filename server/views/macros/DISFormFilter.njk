@@ -50,6 +50,7 @@
                     text: 'Residential location'
                   },
                   items: params.locations | toSelect('locationUuid', 'userDescription', params.filter.locationId, null, 'description' ),
+                  errorMessage: params.errors | findErrors(['locationId']),
                   attributes: {
                     "data-qa": "locationId"
                   }

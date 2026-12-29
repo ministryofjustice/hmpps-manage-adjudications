@@ -10,6 +10,7 @@ import {
 } from '../data/ReportedAdjudicationResult'
 import { datePickerDateToMoment, datePickerToApi, momentDateToDatePicker } from './utils'
 import { EstablishmentInformation, FormError } from '../@types/template'
+import { Location, LocationUuid } from '../data/PrisonLocationResult'
 import {
   AdjudicationHistoryBookingType,
   AdjudicationHistoryPunishmentTypeFilter,
@@ -17,12 +18,17 @@ import {
 
 enum ErrorType {
   FROM_DATE_AFTER_TO_DATE = 'FROM_DATE_AFTER_TO_DATE',
+  LOCATION_UNAVAILABLE = 'LOCATION_UNAVAILABLE',
 }
 
 const error: { [key in ErrorType]: FormError } = {
   FROM_DATE_AFTER_TO_DATE: {
     href: '#fromDate[date]',
     text: 'Enter a date that is before or the same as the ‘date to’',
+  },
+  LOCATION_UNAVAILABLE: {
+    href: '#locationId',
+    text: 'The residential location you chose is not available. Select another location or clear the filter',
   },
 }
 
@@ -296,6 +302,14 @@ export const printDISFormfilterFromUiFilter = (filter: PrintDISFormsUiFilter) =>
 export const validate = (uiFilter: UiFilter | DISUiFilter): FormError[] => {
   if (datePickerDateToMoment(uiFilter.fromDate).isAfter(datePickerDateToMoment(uiFilter.toDate))) {
     return [error.FROM_DATE_AFTER_TO_DATE]
+  }
+  return []
+}
+
+/** An error if the chosen wing is not in the list, such as one since deactivated or a NOMIS ID in an old link */
+export const validateLocation = (locationId: LocationUuid, possibleLocations: Location[]): FormError[] => {
+  if (locationId && !possibleLocations.some(location => location.locationUuid === locationId)) {
+    return [error.LOCATION_UNAVAILABLE]
   }
   return []
 }

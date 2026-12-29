@@ -58,6 +58,23 @@ context('Print completed DIS forms', () => {
     filter.applyButton().click()
     filter.filterBar().should('contain.text', 'Enter a date that is before or the same as the ‘date to’')
   })
+  it('says the wing is not available, and lists nobody, when an old link has a NOMIS ID', () => {
+    cy.visit(
+      adjudicationUrls.printCompletedDisForms.urls.filter({
+        fromDate: '06/12/2022',
+        toDate: '07/12/2022',
+        locationId: '25538',
+        issueStatus: allIssueStatuses,
+      }),
+    )
+    const printCompletedDISFormsPage: PrintCompletedDISFormsPage = Page.verifyOnPage(PrintCompletedDISFormsPage)
+    const filter: PrintDISFormsFilter = new PrintDISFormsFilter()
+    cy.get('[data-qa="error-summary"]').should('contain.text', 'The residential location you chose is not available')
+    printCompletedDISFormsPage.resultsTable().should('not.exist')
+    printCompletedDISFormsPage.noResultsMessage().should('not.exist')
+    filter.selectLocation().should('have.value', '')
+    filter.fromDateInput().should('have.value', '06/12/2022')
+  })
   it('have working links to take the user to the print page for the adjudication', () => {
     const adjudicationResponse = [
       testData.reportedAdjudication({

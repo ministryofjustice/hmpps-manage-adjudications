@@ -1113,16 +1113,14 @@ export default class ReportedAdjudicationsService {
     }
   }
 
-  /** Only the reports of prisoners on the chosen wing; all of them if the wing is not one of the user's */
-  async filterAdjudicationsByLocation(
+  /** Only the reports of prisoners on the chosen wing; none if the wing is not one of the possible locations */
+  filterAdjudicationsByLocation(
     adjudications: ReportedAdjudicationEnhancedWithIssuingDetails[],
     chosenLocationUuid: LocationUuid,
-    user: User,
+    possibleLocations: Location[],
   ) {
-    const wing = (await this.locationService.getLocationsForUser(user)).find(
-      loc => loc.locationUuid === chosenLocationUuid,
-    )
-    if (!wing) return adjudications
+    const wing = possibleLocations.find(loc => loc.locationUuid === chosenLocationUuid)
+    if (!wing) return []
     return adjudications.filter(adj => this.getLocationPrefix(adj.prisonerLocation) === wing.locationPrefix)
   }
 
@@ -1462,10 +1460,10 @@ export default class ReportedAdjudicationsService {
         ),
     )
 
-    const wing = filter.locationId && possibleLocations.find(loc => loc.locationUuid === filter.locationId)
-    if (wing) {
+    if (filter.locationId) {
+      const wing = possibleLocations.find(loc => loc.locationUuid === filter.locationId)
       awardedPunishmentsAndDamages = awardedPunishmentsAndDamages.filter(
-        apad => this.getLocationPrefix(apad.prisonerLocation) === wing.locationPrefix,
+        apad => wing && this.getLocationPrefix(apad.prisonerLocation) === wing.locationPrefix,
       )
     }
 

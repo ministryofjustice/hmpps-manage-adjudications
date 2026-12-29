@@ -1736,16 +1736,12 @@ describe('reportedAdjudicationsService', () => {
           ])
         })
 
-        it('does not reveal it through the location filter', async () => {
-          expect(await getOutcomes('wing-1')).toEqual([
-            ['A1234AA', '1-2-015'],
-            ['G7234VB', '1-2-015'],
-          ])
+        it('gives no outcomes for a wing that is not one of the user’s, such as a NOMIS ID in an old link', async () => {
+          expect(await getOutcomes('25538')).toEqual([])
         })
 
-        it('shows every outcome if the wing is not one of the user’s, such as a NOMIS ID in an old link', async () => {
-          expect(await getOutcomes('25538')).toEqual([
-            ['G6123VU', 'Restricted'],
+        it('does not reveal it through the location filter', async () => {
+          expect(await getOutcomes('wing-1')).toEqual([
             ['A1234AA', '1-2-015'],
             ['G7234VB', '1-2-015'],
           ])
@@ -1855,21 +1851,18 @@ describe('reportedAdjudicationsService', () => {
       ({ chargeNumber, prisonerLocation }) as unknown as Parameters<typeof service.filterAdjudicationsByLocation>[0][0]
     const reports = [onWing('1', 'MDI-1-2-015'), onWing('2', 'MDI-2-1-001'), onWing('3', 'MDI-1-1-003')]
 
-    beforeEach(() => {
-      locationService.getLocationsForUser.mockResolvedValue([
-        { locationUuid: 'wing-1', locationPrefix: 'MDI-1', userDescription: 'Houseblock 1', agencyId: 'MDI' },
-        { locationUuid: 'wing-2', locationPrefix: 'MDI-2', userDescription: 'Houseblock 2', agencyId: 'MDI' },
-      ])
-    })
+    const wings = [
+      { locationUuid: 'wing-1', locationPrefix: 'MDI-1', userDescription: 'Houseblock 1', agencyId: 'MDI' },
+      { locationUuid: 'wing-2', locationPrefix: 'MDI-2', userDescription: 'Houseblock 2', agencyId: 'MDI' },
+    ]
 
-    it('keeps the reports of prisoners on the chosen wing', async () => {
-      const result = await service.filterAdjudicationsByLocation(reports, 'wing-1', user)
+    it('keeps the reports of prisoners on the chosen wing', () => {
+      const result = service.filterAdjudicationsByLocation(reports, 'wing-1', wings)
       expect(result.map(report => report.chargeNumber)).toEqual(['1', '3'])
     })
 
-    it('keeps every report if the wing is not one of the user’s, such as a NOMIS ID in an old link', async () => {
-      const result = await service.filterAdjudicationsByLocation(reports, '25538', user)
-      expect(result.map(report => report.chargeNumber)).toEqual(['1', '2', '3'])
+    it('keeps no reports if the wing is not one of the user’s, such as a NOMIS ID in an old link', () => {
+      expect(service.filterAdjudicationsByLocation(reports, '25538', wings)).toEqual([])
     })
   })
 

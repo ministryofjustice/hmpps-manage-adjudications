@@ -11,6 +11,7 @@ import {
   fillInAwardedPunishmentsAndDamagesFilterDefaults,
   uiAwardedPunishmentsAndDamagesFilterFromBody,
   uiAwardedPunishmentsAndDamagesFilterFromRequest,
+  validateLocation,
 } from '../../../../utils/adjudicationFilterHelper'
 import LocationService from '../../../../services/locationService'
 import { Location } from '../../../../data/PrisonLocationResult'
@@ -65,6 +66,9 @@ export default class AwardedPunishmentsAndDamagesRoutes {
     )
     const filter = awardedPunishmentsAndDamagesFilterFromUiFilter(uiFilter)
     const possibleLocations = await this.locationService.getLocationsForUser(user)
+    const errors = validateLocation(filter.locationId, possibleLocations)
+    if (errors.length) return this.renderView(req, res, uiFilter, possibleLocations, [], errors)
+
     const userIsALO = await this.userService.isUserALO(user)
     const results = await this.reportedAdjudicationsService.getAwardedPunishmentsAndDamages(
       filter,
