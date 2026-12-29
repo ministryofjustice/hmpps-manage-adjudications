@@ -46,6 +46,9 @@ export const toPrisonerSimpleResult = (prisoner: PrisonerSearchResult): Prisoner
   agencyId: prisoner.prisonId,
 })
 
+/** The only fields toPrisonerSimpleResult uses, so that Prisoner Search does not send the whole record */
+const prisonerSimpleResultFields = ['prisonerNumber', 'firstName', 'lastName', 'prisonId', 'cellLocation']
+
 /** Prisoner Search takes at most this many prisoner numbers in one request */
 const prisonerNumbersPerRequest = 1000
 
@@ -85,7 +88,7 @@ export default class PrisonerSearchClient {
     for (let start = 0; start < uniquePrisonerNumbers.length; start += prisonerNumbersPerRequest) {
       requests.push(
         this.restClient.post<PrisonerSearchResult[]>({
-          path: '/prisoner-search/prisoner-numbers',
+          path: `/prisoner-search/prisoner-numbers?responseFields=${prisonerSimpleResultFields.join(',')}`,
           data: { prisonerNumbers: uniquePrisonerNumbers.slice(start, start + prisonerNumbersPerRequest) },
         }),
       )
