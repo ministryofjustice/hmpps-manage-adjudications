@@ -8,11 +8,12 @@
   <form class="horizontal-form-container" method="POST" novalidate="novalidate" data-qa="confirm-DIS-issued-form">
     <h2 class="govuk-heading-m">{{ params.dateTitle }}</h2>
     <input type="hidden" name="_csrf" value="{{ params.csrfToken }}"/>
-    {% set fromDateError = params.errors | findErrors(['fromDate[date]']) %}
-    <div {% if fromDateError %}class="govuk-form-group--error"{% endif %} data-qa='filter-bar'>
-      {% if fromDateError %}
-        <p id="fromDate[date]-error" class="govuk-error-message">
-          <span class="govuk-visually-hidden">Error:</span>{{ fromDateError.text }}
+    {% set filterError = params.errors | findErrors(['fromDate[date]', 'locationId']) %}
+    {% set filterErrorField = 'locationId' if params.errors | findErrors(['locationId']) else 'fromDate[date]' %}
+    <div {% if filterError %}class="govuk-form-group--error"{% endif %} data-qa='filter-bar'>
+      {% if filterError %}
+        <p id="{{ filterErrorField }}-error" class="govuk-error-message">
+          <span class="govuk-visually-hidden">Error:</span>{{ filterError.text }}
         </p>
       {% endif %}
       <div class="horizontal-form govuk-!-margin-bottom-3" id="DISFormFilter">
@@ -50,7 +51,6 @@
                     text: 'Residential location'
                   },
                   items: params.locations | toSelect('locationUuid', 'userDescription', params.filter.locationId, null, 'description' ),
-                  errorMessage: params.errors | findErrors(['locationId']),
                   attributes: {
                     "data-qa": "locationId"
                   }
