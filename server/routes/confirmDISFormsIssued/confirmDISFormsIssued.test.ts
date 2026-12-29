@@ -94,6 +94,7 @@ describe('GET /issue-DIS1-2', () => {
           expect(response.text).toContain(
             'The residential location you chose is not available. Select another location or clear the filter',
           )
+          expect(response.text).toContain('aria-describedby="locationId-error"')
           expect(response.text).not.toContain('G7234VB')
           expect(response.text).not.toContain('No completed reports.')
           expect(reportedAdjudicationsService.getAdjudicationDISFormData).not.toHaveBeenCalled()

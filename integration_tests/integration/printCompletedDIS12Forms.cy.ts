@@ -70,6 +70,8 @@ context('Print completed DIS forms', () => {
     const printCompletedDISFormsPage: PrintCompletedDISFormsPage = Page.verifyOnPage(PrintCompletedDISFormsPage)
     const filter: PrintDISFormsFilter = new PrintDISFormsFilter()
     cy.get('[data-qa="error-summary"]').should('contain.text', 'The residential location you chose is not available')
+    cy.get('#locationId-error').should('contain.text', 'The residential location you chose is not available')
+    filter.selectLocation().should('have.attr', 'aria-describedby', 'locationId-error')
     printCompletedDISFormsPage.resultsTable().should('not.exist')
     printCompletedDISFormsPage.noResultsMessage().should('not.exist')
     filter.selectLocation().should('have.value', '')
