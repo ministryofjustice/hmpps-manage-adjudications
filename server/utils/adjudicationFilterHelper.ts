@@ -280,8 +280,9 @@ export const transfersFilterFromUiFilter = (filter: TransfersUiFilter, transferT
 export const adjudicationHistoryFilterFromUiFilter = (filter: AdjudicationHistoryUiFilter) => {
   return {
     bookingType: filter.bookingType || AdjudicationHistoryBookingType.CURRENT,
-    fromDate: filter.fromDate && datePickerDateToMoment(filter.fromDate),
-    toDate: filter.toDate && datePickerDateToMoment(filter.toDate),
+    // A date left empty on the form arrives as an empty string
+    fromDate: filter.fromDate ? datePickerDateToMoment(filter.fromDate) : undefined,
+    toDate: filter.toDate ? datePickerDateToMoment(filter.toDate) : undefined,
     status: filter.status || allStatuses,
     agency: filter.agency,
     ada: filter.punishment?.includes(AdjudicationHistoryPunishmentTypeFilter.ADDITIONAL_DAYS) || false,

@@ -1,5 +1,6 @@
 import { ReportedAdjudicationStatus } from '../data/ReportedAdjudicationResult'
-import { reportedAdjudicationStatuses } from './adjudicationFilterHelper'
+import { AdjudicationHistoryBookingType } from '../data/AdjudicationHistoryData'
+import { adjudicationHistoryFilterFromUiFilter, reportedAdjudicationStatuses } from './adjudicationFilterHelper'
 
 describe('reportedAdjudicationStatuses', () => {
   it('should filter out adjudications with ACCEPTED status', () => {
@@ -163,5 +164,25 @@ describe('reportedAdjudicationStatuses', () => {
     }
     const result = reportedAdjudicationStatuses(filter)
     expect(result).toEqual(expectedResult)
+  })
+})
+
+describe('adjudicationHistoryFilterFromUiFilter', () => {
+  const uiFilter = {
+    bookingType: AdjudicationHistoryBookingType.CURRENT,
+    status: undefined as ReportedAdjudicationStatus,
+    agency: 'LEI',
+  }
+
+  it('has no dates when they are left empty on the form', () => {
+    const filter = adjudicationHistoryFilterFromUiFilter({ ...uiFilter, fromDate: '', toDate: '' })
+    expect(filter.fromDate).toBeUndefined()
+    expect(filter.toDate).toBeUndefined()
+  })
+
+  it('converts the dates that are chosen', () => {
+    const filter = adjudicationHistoryFilterFromUiFilter({ ...uiFilter, fromDate: '01/11/2030', toDate: '20/11/2030' })
+    expect(filter.fromDate.format('YYYY-MM-DD')).toEqual('2030-11-01')
+    expect(filter.toDate.format('YYYY-MM-DD')).toEqual('2030-11-20')
   })
 })
