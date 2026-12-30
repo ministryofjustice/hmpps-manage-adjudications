@@ -322,11 +322,6 @@ describe('reportedAdjudicationsService', () => {
             lastName: 'SMITH',
           }),
         )
-        getLanguages.mockResolvedValue({
-          preferredSpokenLanguage: 'Spanish',
-          secondaryLanguages: ['Spanish', 'German'],
-        })
-
         getNeurodiversitiesForReport.mockResolvedValue(['Hearing impairment', 'Visual impairment'])
       })
 
@@ -347,8 +342,6 @@ describe('reportedAdjudicationsService', () => {
           prisonerFirstName: 'JOHN',
           prisonerLastName: 'SMITH',
           prisonerNumber: 'A1234AA',
-          prisonerPreferredNonEnglishLanguage: 'Spanish',
-          prisonerOtherLanguages: ['Spanish', 'German'],
           prisonerNeurodiversities: ['Hearing impairment', 'Visual impairment'],
           statement: 'Example statement',
           reportingOfficer: 'T. User',
@@ -365,36 +358,31 @@ describe('reportedAdjudicationsService', () => {
 
         expect(ManageAdjudicationsSystemTokensClient).toHaveBeenCalledWith(token, user)
         expect(getReportedAdjudication).toHaveBeenCalledWith('123')
-        expect(CommunicationNeedsApi).toHaveBeenCalledWith(token)
         expect(getPrisoner).toHaveBeenCalledWith('A1234AA')
-        expect(getLanguages).toHaveBeenCalledWith('A1234AA')
+        expect(getLanguages).not.toHaveBeenCalled()
         expect(getNeurodiversitiesForReport).toHaveBeenCalledWith('A1234AA', token)
       })
     })
+  })
 
-    describe('with english only language information', () => {
-      beforeEach(() => {
-        getReportedAdjudication.mockResolvedValue({
-          reportedAdjudication: testData.reportedAdjudication({
-            chargeNumber: '123',
-            prisonerNumber: 'A1234AA',
-          }),
-        })
-        getPrisoner.mockResolvedValue(
-          testData.prisonerResultSummary({
-            offenderNo: 'A1234AA',
-            firstName: 'JOHN',
-            lastName: 'SMITH',
-          }),
-        )
-        getLanguages.mockResolvedValue({ preferredSpokenLanguage: 'English', secondaryLanguages: [] })
+  describe('getPrisonerLanguages', () => {
+    it('returns the preferred language and the other languages', async () => {
+      getLanguages.mockResolvedValue({ preferredSpokenLanguage: 'Spanish', secondaryLanguages: ['French', 'German'] })
+
+      expect(await service.getPrisonerLanguages('A1234AA', user)).toEqual({
+        prisonerPreferredNonEnglishLanguage: 'Spanish',
+        prisonerOtherLanguages: ['French', 'German'],
       })
+      expect(CommunicationNeedsApi).toHaveBeenCalledWith(token)
+      expect(getLanguages).toHaveBeenCalledWith('A1234AA')
+    })
 
-      it('returns the correct data', async () => {
-        const result = await service.getConfirmationDetails('123', user)
+    it.each([['English'], [undefined]])('has no preferred language to show when it is %s', async preferred => {
+      getLanguages.mockResolvedValue({ preferredSpokenLanguage: preferred, secondaryLanguages: [] })
 
-        expect(result.prisonerPreferredNonEnglishLanguage).toBeNull()
-        expect(result.prisonerOtherLanguages.length).toEqual(0)
+      expect(await service.getPrisonerLanguages('A1234AA', user)).toEqual({
+        prisonerPreferredNonEnglishLanguage: null,
+        prisonerOtherLanguages: [],
       })
     })
   })
@@ -1766,7 +1754,6 @@ describe('reportedAdjudicationsService', () => {
           prisonId: 'MDI',
           localName: 'Adjudication room',
         } as LocationsApiLocation)
-        getLanguages.mockResolvedValue({ secondaryLanguages: [] })
         getReportedAdjudication.mockResolvedValue({
           reportedAdjudication: testData.reportedAdjudication({
             chargeNumber: '123',

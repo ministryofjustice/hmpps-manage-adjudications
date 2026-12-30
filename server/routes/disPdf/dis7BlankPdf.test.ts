@@ -36,8 +36,6 @@ const confirmedOnReportData = (isYoi: boolean): ConfirmedOnReportData => {
     prisonerFirstName: 'John',
     prisonerLastName: 'Smith',
     prisonerNumber: 'H5123BY',
-    prisonerPreferredNonEnglishLanguage: 'French',
-    prisonerOtherLanguages: ['English', 'Spanish'],
     prisonerNeurodiversities: ['Moderate learning difficulty', 'Dyslexia'],
     incidentAgencyName: 'Moorland (HMP & YOI)',
     incidentLocationName: 'Adj',
