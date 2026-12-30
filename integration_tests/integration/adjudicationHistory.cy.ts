@@ -327,6 +327,51 @@ context('Adjudication history', () => {
     adjudicationHistoryPage.paginationResults().first().should('have.text', 'Showing 21 to 40 of 40 total results')
   })
 
+  it('should page through reports transferred to the chosen establishment, and show all of them for all periods', () => {
+    const transferredReports: ReportedAdjudication[] = generateRange(1, 21, _ => {
+      return testData.reportedAdjudication({
+        chargeNumber: _ as unknown as string,
+        prisonerNumber: 'G6415GD',
+        originatingAgencyId: 'MDI',
+        otherData: { overrideAgencyId: 'LEI' },
+      })
+    })
+    cy.task('stubGetPrisonerAdjudicationHistory', { number: 0, allContent: [] })
+    const chosenEstablishment = { fromDate: '2030-11-01', agency: 'LEI' }
+    cy.task('stubGetPrisonerAdjudicationHistory', {
+      number: 0,
+      allContent: transferredReports,
+      filter: chosenEstablishment,
+    })
+    cy.task('stubGetPrisonerAdjudicationHistory', {
+      number: 1,
+      allContent: transferredReports,
+      filter: chosenEstablishment,
+    })
+    const everyReport = [
+      ...transferredReports,
+      testData.reportedAdjudication({ chargeNumber: '22', prisonerNumber: 'G6415GD' }),
+    ]
+    cy.task('stubGetPrisonerAdjudicationHistory', { number: 0, allContent: everyReport, filter: {} })
+
+    cy.visit(adjudicationUrls.adjudicationHistory.urls.start('G6415GD'))
+    const adjudicationHistoryPage: AdjudicationHistoryPage = Page.verifyOnPage(AdjudicationHistoryPage)
+    cy.get('input[name="agency"][value="LEI"]').check()
+    adjudicationHistoryPage.applyFilters().click()
+    adjudicationHistoryPage.card().should('have.length', 20)
+    adjudicationHistoryPage.paginationResults().first().should('have.text', 'Showing 1 to 20 of 21 total results')
+    adjudicationHistoryPage.paginationLink(2).click()
+    adjudicationHistoryPage.card().should('have.length', 1)
+    adjudicationHistoryPage.paginationResults().first().should('have.text', 'Showing 21 to 21 of 21 total results')
+
+    cy.get('input[name="agency"][value="LEI"]').should('be.checked')
+    cy.get('input[name="bookingType"][value="all"]').check()
+    adjudicationHistoryPage.applyFilters().click()
+    cy.location('search').should('contain', 'agency=LEI')
+    adjudicationHistoryPage.card().should('have.length', 20)
+    adjudicationHistoryPage.paginationResults().first().should('have.text', 'Showing 1 to 20 of 22 total results')
+  })
+
   it('filtering should work', () => {
     // The chosen date from is later than the start of the period in custody, so it is the one searched from
     cy.task('stubGetPeriodsInCustody', {

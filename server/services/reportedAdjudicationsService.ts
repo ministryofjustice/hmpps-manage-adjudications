@@ -1650,44 +1650,28 @@ export default class ReportedAdjudicationsService {
     if (!hasAnyRole(['ADJUDICATIONS_REVIEWER'], userRoles)) {
       token = await this.hmppsAuthClient.getSystemClientToken(user.username)
     }
-    const selectedAgencies = selectedAgenciesIn(filter)
     const client = new ManageAdjudicationsSystemTokensClient(token, user)
 
-    let results: ApiPageResponse<ReportedAdjudication>
     if (filter.bookingType === AdjudicationHistoryBookingType.ALL) {
-      results = await client.getPrisonerAdjudicationHistory(prisoner.prisonerNumber, filter, [], pageRequest)
-    } else {
-      // Only the day matters, as the API searches whole days
-      const periodStart = latestPeriodCommencedAt ? moment(latestPeriodCommencedAt, 'YYYY-MM-DD') : undefined
-      if (periodStart && filter.toDate?.isBefore(periodStart, 'day')) {
-        // The chosen dates end before the current period in custody began
-        return { size: pageRequest.size, number: pageRequest.number, totalElements: 0, content: [] }
-      }
-      // A date chosen by the user only narrows the current period, it cannot reach back before it
-      const fromDate =
-        periodStart && filter.fromDate ? moment.max(periodStart, filter.fromDate) : (periodStart ?? filter.fromDate)
-      results = await client.getPrisonerAdjudicationHistory(
-        prisoner.prisonerNumber,
-        { ...filter, fromDate },
-        selectedAgencies,
-        pageRequest,
-      )
+      // The establishment filter is for the current period only, so one that is still selected is not used
+      return client.getPrisonerAdjudicationHistory(prisoner.prisonerNumber, filter, [], pageRequest)
     }
 
-    // Filter results by selected agencies if any are provided in filter.agency (can be a string or comma-separated)
-    if (selectedAgencies.length && Array.isArray(results.content)) {
-      const filteredContent = results.content.filter(adjudication =>
-        selectedAgencies.includes(adjudication.originatingAgencyId),
-      )
-      return {
-        ...results,
-        content: filteredContent,
-        totalElements: filteredContent.length,
-        size: filteredContent.length,
-      }
+    // Only the day matters, as the API searches whole days
+    const periodStart = latestPeriodCommencedAt ? moment(latestPeriodCommencedAt, 'YYYY-MM-DD') : undefined
+    if (periodStart && filter.toDate?.isBefore(periodStart, 'day')) {
+      // The chosen dates end before the current period in custody began
+      return { size: pageRequest.size, number: pageRequest.number, totalElements: 0, content: [] }
     }
-
-    return results
+    // A date chosen by the user only narrows the current period, it cannot reach back before it
+    const fromDate =
+      periodStart && filter.fromDate ? moment.max(periodStart, filter.fromDate) : (periodStart ?? filter.fromDate)
+    return client.getPrisonerAdjudicationHistory(
+      prisoner.prisonerNumber,
+      { ...filter, fromDate },
+      selectedAgenciesIn(filter),
+      pageRequest,
+    )
   }
 
   async getDis5Data(

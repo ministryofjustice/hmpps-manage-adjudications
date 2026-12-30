@@ -1963,6 +1963,33 @@ describe('reportedAdjudicationsService', () => {
       )
     })
 
+    it('returns the page as the API gives it, including a report transferred to the chosen establishment', async () => {
+      const secondOfThreePages = {
+        size: 20,
+        number: 1,
+        totalElements: 45,
+        content: [
+          testData.reportedAdjudication({ chargeNumber: '1', prisonerNumber: 'G6123VU', originatingAgencyId: 'LEI' }),
+          testData.reportedAdjudication({
+            chargeNumber: '2',
+            prisonerNumber: 'G6123VU',
+            originatingAgencyId: 'MDI',
+            otherData: { overrideAgencyId: 'LEI' },
+          }),
+        ],
+      }
+      getPrisonerAdjudicationHistory.mockResolvedValue(secondOfThreePages)
+
+      const result = await service.getAdjudicationHistory(
+        prisoner,
+        '2030-11-01T10:00:00',
+        { ...current, agency: 'LEI' },
+        pageRequest,
+        user,
+      )
+      expect(result).toEqual(secondOfThreePages)
+    })
+
     it('searches every period in custody when the start of the latest one is not known', async () => {
       await service.getAdjudicationHistory(prisoner, null, current, pageRequest, user)
       expect(searchedFrom()).toBeUndefined()
@@ -2015,15 +2042,17 @@ describe('reportedAdjudicationsService', () => {
       expect(searchedFrom()).toEqual('2030-11-01')
     })
 
-    it('does not filter by establishment when all periods are chosen', async () => {
-      await service.getAdjudicationHistory(
+    it('ignores an establishment that is still selected when all periods are chosen', async () => {
+      const result = await service.getAdjudicationHistory(
         prisoner,
         '2030-11-01T10:00:00',
-        { bookingType: AdjudicationHistoryBookingType.ALL, status: allStatuses, agency: 'MDI' },
+        { bookingType: AdjudicationHistoryBookingType.ALL, status: allStatuses, agency: 'LEI' },
         pageRequest,
         user,
       )
       expect(getPrisonerAdjudicationHistory).toHaveBeenCalledWith('G6123VU', expect.anything(), [], pageRequest)
+      expect(page.content[0].originatingAgencyId).toEqual('MDI')
+      expect(result).toEqual(page)
     })
 
     it('searches every period in custody, from any chosen date, when all periods are chosen', async () => {
