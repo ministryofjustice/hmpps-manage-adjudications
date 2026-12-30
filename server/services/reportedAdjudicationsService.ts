@@ -44,7 +44,7 @@ import {
   NOT_IN_PRISON_NAMES,
   RESTRICTED,
 } from '../utils/utils'
-import { Location, LocationId } from '../data/PrisonLocationResult'
+import { Location, LocationUuid } from '../data/PrisonLocationResult'
 import {
   DamageDetails,
   DraftAdjudication,
@@ -1113,16 +1113,15 @@ export default class ReportedAdjudicationsService {
     }
   }
 
-  async filterAdjudicationsByLocation(
+  /** Only the reports of prisoners on the chosen wing; none if the wing is not one of the possible locations */
+  filterAdjudicationsByLocation(
     adjudications: ReportedAdjudicationEnhancedWithIssuingDetails[],
-    chosenLocationId: LocationId,
-    user: User,
+    chosenLocationUuid: LocationUuid,
+    possibleLocations: Location[],
   ) {
-    const location = await (
-      await this.locationService.getLocationsForUser(user)
-    ).filter(loc => loc.locationId === chosenLocationId)
-    const { locationPrefix } = location[0]
-    return adjudications.filter(adj => this.getLocationPrefix(adj.prisonerLocation) === locationPrefix)
+    const wing = possibleLocations.find(loc => loc.locationUuid === chosenLocationUuid)
+    if (!wing) return []
+    return adjudications.filter(adj => this.getLocationPrefix(adj.prisonerLocation) === wing.locationPrefix)
   }
 
   getLocationPrefix = (locationCode: string) => {
@@ -1462,10 +1461,9 @@ export default class ReportedAdjudicationsService {
     )
 
     if (filter.locationId) {
-      const location = possibleLocations.filter(loc => loc.locationId === filter.locationId)
-      const { locationPrefix } = location[0]
+      const wing = possibleLocations.find(loc => loc.locationUuid === filter.locationId)
       awardedPunishmentsAndDamages = awardedPunishmentsAndDamages.filter(
-        apad => this.getLocationPrefix(apad.prisonerLocation) === locationPrefix,
+        apad => wing && this.getLocationPrefix(apad.prisonerLocation) === wing.locationPrefix,
       )
     }
 

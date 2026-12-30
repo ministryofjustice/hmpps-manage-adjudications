@@ -87,7 +87,7 @@
       attributes: { "data-qa": "results-table", "data-module": "moj-sortable-table" }
     }) }}
     </div>
-  {% else %}
+  {% elif not errors | length %}
     <p class="govuk-body govuk-!-padding-top-3" data-qa="no-results-message">No scheduled hearings.</p>
   {% endif %}
 {% endblock %}

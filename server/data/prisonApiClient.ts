@@ -3,7 +3,6 @@ import type { Readable } from 'stream'
 import logger from '../../logger'
 import config from '../config'
 import RestClient from './restClient'
-import { Location } from './PrisonLocationResult'
 
 export interface DamageObligation {
   id: number
@@ -42,12 +41,6 @@ export default class PrisonApiClient {
           ? logger.info(`No prisoner image available for prisonerNumber: ${prisonerNumber}`)
           : this.restClient.defaultErrorLogger(error),
     }) as Promise<Readable>
-  }
-
-  async getUsersLocations(): Promise<Location[]> {
-    return this.restClient.get({
-      path: `/api/users/me/locations`,
-    })
   }
 
   async getDamageObligation(offenderNo: string): Promise<DamageObligation[]> {

@@ -19,7 +19,7 @@ context('Print completed DIS forms', () => {
     cy.task('reset')
     cy.task('stubSignIn')
     cy.task('stubAuthUser')
-    cy.task('stubGetUsersLocations', testData.residentialLocationsFromPrisonApi())
+    cy.task('stubGetResidentialFirstLevel', { response: testData.wingsFromLocationsApi() })
     cy.task('stubGetUserFromUsername', {
       username: 'USER1',
       response: testData.userFromUsername(),
@@ -57,6 +57,25 @@ context('Print completed DIS forms', () => {
     filter.toDateInput().clear().type(toDate)
     filter.applyButton().click()
     filter.filterBar().should('contain.text', 'Enter a date that is before or the same as the ‘date to’')
+  })
+  it('says the wing is not available, and lists nobody, when an old link has a NOMIS ID', () => {
+    cy.visit(
+      adjudicationUrls.printCompletedDisForms.urls.filter({
+        fromDate: '06/12/2022',
+        toDate: '07/12/2022',
+        locationId: '25538',
+        issueStatus: allIssueStatuses,
+      }),
+    )
+    const printCompletedDISFormsPage: PrintCompletedDISFormsPage = Page.verifyOnPage(PrintCompletedDISFormsPage)
+    const filter: PrintDISFormsFilter = new PrintDISFormsFilter()
+    cy.get('[data-qa="error-summary"]').should('contain.text', 'The residential location you chose is not available')
+    cy.get('#locationId-error').should('contain.text', 'The residential location you chose is not available')
+    filter.selectLocation().should('have.attr', 'aria-describedby', 'locationId-error')
+    printCompletedDISFormsPage.resultsTable().should('not.exist')
+    printCompletedDISFormsPage.noResultsMessage().should('not.exist')
+    filter.selectLocation().should('have.value', '')
+    filter.fromDateInput().should('have.value', '06/12/2022')
   })
   it('have working links to take the user to the print page for the adjudication', () => {
     const adjudicationResponse = [
@@ -347,7 +366,7 @@ context('Print completed DIS forms', () => {
     })
     // With filter
     cy.task('stubGetIssueDataHearingDate', {
-      filter: { fromDate: '2022-12-05', toDate: '2022-12-07', locationId: 27102, issueStatus: allIssueStatuses },
+      filter: { fromDate: '2022-12-05', toDate: '2022-12-07', locationId: 'location-4', issueStatus: allIssueStatuses },
       response: { reportedAdjudications: adjudicationResponse },
     })
     cy.task('stubGetBatchPrisonerDetails', prisoners)
@@ -397,7 +416,7 @@ context('Print completed DIS forms', () => {
     cy.location().should(loc => {
       expect(loc.pathname).to.eq(adjudicationUrls.printCompletedDisForms.root)
       expect(loc.search).to.eq(
-        '?fromDate=05%2F12%2F2022&toDate=07%2F12%2F2022&locationId=27102&issueStatus=ISSUED&issueStatus=NOT_ISSUED',
+        '?fromDate=05%2F12%2F2022&toDate=07%2F12%2F2022&locationId=location-4&issueStatus=ISSUED&issueStatus=NOT_ISSUED',
       )
     })
     printCompletedDISFormsPage.resultsTable().find('tr').should('have.length', 2)

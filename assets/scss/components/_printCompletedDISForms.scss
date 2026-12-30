@@ -61,6 +61,10 @@
   > :last-child {
     margin-right: govuk-spacing(0);
   }
+  // Keep a long message as narrow as the dropdown, so that it does not push the checkboxes on to the next line
+  .govuk-error-message {
+    max-width: 220px;
+  }
 }
 
 .printCompletedDISForms-prisonerNameNumber, .printCompletedDISForms-hearingDateTime {

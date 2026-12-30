@@ -118,11 +118,11 @@ export default defineConfig({
         stubGetLocations: locationsInsidePrisonApi.stubGetLocations,
         stubGetAdjudicationLocations: locationsInsidePrisonApi.stubGetAdjudicationLocations,
         stubGetLocation: locationsInsidePrisonApi.stubGetLocation,
+        stubGetResidentialFirstLevel: locationsInsidePrisonApi.stubGetResidentialFirstLevel,
         stubGetAgency: prisonRegisterApi.stubPrisonRegisterMockAgency,
         stubGetCommunicationNeeds: communicationNeedsApi.stubGetCommunicationNeeds,
         stubGetPrisonNames: prisonRegisterApi.stubPrisonRegisterPrisonNames,
         stubGetBatchPrisonerDetails: prisonerSearch.stubGetBatchPrisonerDetails,
-        stubGetUsersLocations: prisonApi.stubGetUsersLocations,
         stubGetPrisonersAlerts: alertApi.stubGetPrisonersAlerts,
         stubGetPeriodsInCustody: personLocationApi.stubGetPeriodsInCustody,
 
