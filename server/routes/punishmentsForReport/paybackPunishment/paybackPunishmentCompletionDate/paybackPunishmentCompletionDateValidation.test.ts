@@ -1,13 +1,28 @@
+import moment from 'moment'
+import { exampleFutureDate } from '../../punishmentBatch/duration/durationValidation'
 import validateForm from './paybackPunishmentCompletionDateValidation'
 
-describe('', () => {
-  it('Valid submit returns null', () => {
-    expect(validateForm({ endDate: '2026-01-01' })).toBeNull()
-  })
-  it('Missing date returns error', () => {
-    expect(validateForm({ endDate: null })).toEqual({
-      href: '#endDate',
-      text: 'Enter when the punishment must be completed by',
-    })
+describe('Completion Date Validations', () => {
+  const lastHearingDate = '2026-10-01'
+  const firstCompletionDate = moment(lastHearingDate).add(1, 'days')
+  const hearingDateText = moment(lastHearingDate).format('D MMMM YYYY')
+  it.each([
+    {
+      scenario: 'Valid date',
+      endDate: firstCompletionDate.format('DD/MM/YYYY'),
+      message: null,
+    },
+    {
+      scenario: 'Missing date',
+      endDate: null,
+      message: `Enter when the punishment must be completed by, for example, ${exampleFutureDate('', 30)}`,
+    },
+    {
+      scenario: 'Before last day of hearing',
+      endDate: moment(lastHearingDate).format('DD/MM/YYYY'),
+      message: `Completion date must be after the last day of the hearing, ${hearingDateText}`,
+    },
+  ])('$scenario response', ({ endDate, message }) => {
+    expect(validateForm({ endDate, lastHearingDate })).toEqual(message ? { href: '#endDate', text: message } : null)
   })
 })

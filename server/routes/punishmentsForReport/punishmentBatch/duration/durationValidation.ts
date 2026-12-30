@@ -29,8 +29,8 @@ export const parseDatePickerDate = (value: string): moment.Moment => {
   return date.isValid() ? date : null
 }
 
-export const exampleFutureDate = (lastHearingDate: string, days: number) =>
-  moment(lastHearingDate || undefined)
+export const exampleFutureDate = (referenceDate: string, days: number) =>
+  moment(referenceDate || undefined)
     .add(days, 'days')
     .format('D/M/YYYY')
 
