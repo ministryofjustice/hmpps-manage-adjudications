@@ -14,7 +14,7 @@
       name: "bookingType",
       fieldset: {
         legend: {
-          text: "Prison booking",
+          text: "Period in custody",
           isPageHeading: false,
           classes: "govuk-heading-s govuk-!-font-weight-bold"
         }
@@ -22,12 +22,12 @@
       items: [
         {
           value: AdjudicationHistoryBookingType.CURRENT,
-          text: "Current booking", 
+          text: "Current period in custody",
           checked: filter.bookingType === AdjudicationHistoryBookingType.CURRENT
         },
         {
           value: AdjudicationHistoryBookingType.ALL,
-          text: "All bookings", 
+          text: "All periods in custody",
           checked: filter.bookingType === AdjudicationHistoryBookingType.ALL
         }
         ]
@@ -58,7 +58,7 @@
               maxDate: maxDate
           }) }}
     {% if establishments | length %}
-    <h3 class="govuk-heading-s">Establishment (current booking only)</h3>
+    <h3 class="govuk-heading-s">Establishment (current period in custody only)</h3>
     <div id="establishment-checkboxes">
       {{ govukCheckboxes({
           name: "agency",

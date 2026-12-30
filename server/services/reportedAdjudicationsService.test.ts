@@ -47,7 +47,6 @@ const getAlertsForPrisoner = jest.fn()
 const getPeriodsInCustody = jest.fn()
 const getPrisonNames = jest.fn()
 const getPrisonerAdjudicationHistory = jest.fn()
-const getPrisonerAdjudicationHistoryAllBookings = jest.fn()
 const getDamageObligation = jest.fn()
 const getBalances = jest.fn()
 const getDataForDis5 = jest.fn()
@@ -108,7 +107,6 @@ jest.mock('../data/manageAdjudicationsSystemTokensClient', () => {
       getReportedAdjudicationIssueData,
       getReportedAdjudicationPrintData,
       getPrisonerAdjudicationHistory,
-      getPrisonerAdjudicationHistoryAllBookings,
       getDataForDis5,
     }
   })
@@ -1866,7 +1864,7 @@ describe('reportedAdjudicationsService', () => {
       ])
     })
 
-    it('offers each prison in the latest period in custody once, and searches every prison', async () => {
+    it('offers each prison in the latest period in custody once, and says when that period began', async () => {
       getPeriodsInCustody.mockResolvedValue([
         testData.periodInCustody(['BXI', '2029-01-01T10:00:00']),
         testData.periodInCustody(
@@ -1878,11 +1876,11 @@ describe('reportedAdjudicationsService', () => {
       expect(await service.getPrisonsForHistory('G6123VU', user)).toEqual({
         allPrisons: [brixtonInFilter, leedsInFilter, moorlandInFilter],
         prisonsInLatestPeriod: [moorlandInFilter, leedsInFilter],
-        complete: true,
+        latestPeriodCommencedAt: '2030-11-01T10:00:00',
       })
     })
 
-    it('searches a place that Prison Register does not know, by its code, but does not offer it', async () => {
+    it('names a place that Prison Register does not know by its code, but does not offer it', async () => {
       getPeriodsInCustody.mockResolvedValue([
         testData.periodInCustody(['ZZGHI', '2030-11-01T10:00:00'], ['MDI', '2030-11-02T10:00:00']),
       ])
@@ -1893,25 +1891,25 @@ describe('reportedAdjudicationsService', () => {
       expect(prisonsInLatestPeriod).toEqual([moorlandInFilter])
     })
 
-    it('offers no prisons but still searches every prison if the prisoner has not been in custody', async () => {
+    it('offers no prisons and has no period start if the prisoner has not been in custody', async () => {
       getPeriodsInCustody.mockResolvedValue([])
       expect(await service.getPrisonsForHistory('G6123VU', user)).toEqual({
         allPrisons: [brixtonInFilter, leedsInFilter, moorlandInFilter],
         prisonsInLatestPeriod: [],
-        complete: true,
+        latestPeriodCommencedAt: null,
       })
     })
 
-    it('searches every prison Prison Register knows, but says the list may be incomplete, if Person Location has a problem', async () => {
+    it('still names every prison Prison Register knows, but has no period start, if Person Location has a problem', async () => {
       getPeriodsInCustody.mockRejectedValue(new Error('Service Unavailable'))
       expect(await service.getPrisonsForHistory('G6123VU', user)).toEqual({
         allPrisons: [brixtonInFilter, leedsInFilter, moorlandInFilter],
         prisonsInLatestPeriod: [],
-        complete: false,
+        latestPeriodCommencedAt: null,
       })
     })
 
-    it('still loads with prison codes, and says the list may be incomplete, if Prison Register has a problem', async () => {
+    it('still loads with prison codes if Prison Register has a problem', async () => {
       getPrisonNames.mockRejectedValue(new Error('Service Unavailable'))
       getPeriodsInCustody.mockResolvedValue([
         testData.periodInCustody(['BXI', '2029-01-01T10:00:00']),
@@ -1927,7 +1925,7 @@ describe('reportedAdjudicationsService', () => {
           { agency: 'MDI', agencyDescription: 'MDI' },
           { agency: 'LEI', agencyDescription: 'LEI' },
         ],
-        complete: false,
+        latestPeriodCommencedAt: '2030-11-01T10:00:00',
       })
     })
   })
@@ -1937,105 +1935,169 @@ describe('reportedAdjudicationsService', () => {
       firstName: 'John',
       lastName: 'Saunders',
     })
-    const agencies = [
-      {
-        agency: 'MDI',
-        agencyDescription: 'Moorland (HMP & YOI)',
-      },
-      {
-        agency: 'LEI',
-        agencyDescription: 'Leeds (HMP)',
-      },
-    ]
     const pageRequest = { size: 20, number: 1 }
-    it('uses the booking id api call as default', async () => {
-      getPrisonerAdjudicationHistory.mockResolvedValue({
-        size: 20,
-        number: 1,
-        totalElements: 1,
-        content: [testData.reportedAdjudication({ chargeNumber: '1234', prisonerNumber: 'G6123VU' })],
-      })
-      const result = await service.getAdjudicationHistory(
+    const page = {
+      size: 20,
+      number: 1,
+      totalElements: 1,
+      content: [testData.reportedAdjudication({ chargeNumber: '1234', prisonerNumber: 'G6123VU' })],
+    }
+    const current = { bookingType: AdjudicationHistoryBookingType.CURRENT, status: allStatuses }
+    const searchedFrom = () => getPrisonerAdjudicationHistory.mock.calls[0][1].fromDate?.format('YYYY-MM-DD')
+
+    beforeEach(() => {
+      getPrisonerAdjudicationHistory.mockResolvedValue(page)
+    })
+
+    it('searches by prison number from the day the latest period in custody began', async () => {
+      const result = await service.getAdjudicationHistory(prisoner, '2030-11-01T10:00:00', current, pageRequest, user)
+
+      expect(getPrisonerAdjudicationHistory).toHaveBeenCalledWith('G6123VU', expect.anything(), [], pageRequest)
+      expect(searchedFrom()).toEqual('2030-11-01')
+      expect(result).toEqual(page)
+    })
+
+    it('keeps a chosen date from that is later than the start of the period', async () => {
+      await service.getAdjudicationHistory(
         prisoner,
-        agencies,
-        { bookingType: AdjudicationHistoryBookingType.CURRENT, status: allStatuses },
+        '2030-11-01T10:00:00',
+        { ...current, fromDate: moment('2030-12-05') },
         pageRequest,
         user,
       )
-      expect(getPrisonerAdjudicationHistoryAllBookings).not.toHaveBeenCalled()
-      expect(getPrisonerAdjudicationHistory).toHaveBeenCalled()
-      expect(result).toEqual({
-        size: 20,
-        number: 1,
-        totalElements: 1,
-        content: [testData.reportedAdjudication({ chargeNumber: '1234', prisonerNumber: 'G6123VU' })],
-      })
+      expect(searchedFrom()).toEqual('2030-12-05')
     })
-    it('searches only the chosen establishments, so it does not need every prison', async () => {
-      getPrisonerAdjudicationHistory.mockResolvedValue({ size: 20, number: 1, totalElements: 0, content: [] })
+
+    it('does not reach back before the period for a chosen date from that is earlier', async () => {
       await service.getAdjudicationHistory(
         prisoner,
-        [],
-        { bookingType: AdjudicationHistoryBookingType.CURRENT, status: allStatuses, agency: 'LEI,BXI' },
+        '2030-11-01T10:00:00',
+        { ...current, fromDate: moment('2029-01-01'), toDate: moment('2031-01-01') },
+        pageRequest,
+        user,
+      )
+      expect(searchedFrom()).toEqual('2030-11-01')
+      expect(getPrisonerAdjudicationHistory.mock.calls[0][1].toDate.format('YYYY-MM-DD')).toEqual('2031-01-01')
+    })
+
+    it('searches only the chosen establishments', async () => {
+      await service.getAdjudicationHistory(
+        prisoner,
+        '2030-11-01T10:00:00',
+        { ...current, agency: 'LEI,BXI' },
         pageRequest,
         user,
       )
       expect(getPrisonerAdjudicationHistory).toHaveBeenCalledWith(
-        prisoner.bookingId,
+        'G6123VU',
         expect.anything(),
         ['LEI', 'BXI'],
         pageRequest,
       )
     })
-    it('searches every prison given when no establishment is chosen', async () => {
-      getPrisonerAdjudicationHistory.mockResolvedValue({ size: 20, number: 1, totalElements: 0, content: [] })
+
+    it('returns the page as the API gives it, including a report transferred to the chosen establishment', async () => {
+      const secondOfThreePages = {
+        size: 20,
+        number: 1,
+        totalElements: 45,
+        content: [
+          testData.reportedAdjudication({ chargeNumber: '1', prisonerNumber: 'G6123VU', originatingAgencyId: 'LEI' }),
+          testData.reportedAdjudication({
+            chargeNumber: '2',
+            prisonerNumber: 'G6123VU',
+            originatingAgencyId: 'MDI',
+            otherData: { overrideAgencyId: 'LEI' },
+          }),
+        ],
+      }
+      getPrisonerAdjudicationHistory.mockResolvedValue(secondOfThreePages)
+
+      const result = await service.getAdjudicationHistory(
+        prisoner,
+        '2030-11-01T10:00:00',
+        { ...current, agency: 'LEI' },
+        pageRequest,
+        user,
+      )
+      expect(result).toEqual(secondOfThreePages)
+    })
+
+    it('searches every period in custody when the start of the latest one is not known', async () => {
+      await service.getAdjudicationHistory(prisoner, null, current, pageRequest, user)
+      expect(searchedFrom()).toBeUndefined()
+    })
+
+    it('keeps a chosen date from when the start of the latest period is not known', async () => {
       await service.getAdjudicationHistory(
         prisoner,
-        agencies,
-        { bookingType: AdjudicationHistoryBookingType.CURRENT, status: allStatuses },
+        null,
+        { ...current, fromDate: moment('2029-01-01') },
         pageRequest,
         user,
       )
-      expect(getPrisonerAdjudicationHistory).toHaveBeenCalledWith(
-        prisoner.bookingId,
-        expect.anything(),
-        ['MDI', 'LEI'],
-        pageRequest,
-      )
+      expect(searchedFrom()).toEqual('2029-01-01')
     })
-    it('does not search the current booking when there is no prison to search', async () => {
+
+    it('uses the start of the latest period even when that period has ended', async () => {
+      // The latest period is the current one for the history, as the current booking was, after release
+      await service.getAdjudicationHistory(prisoner, '2030-11-01T10:00:00', current, pageRequest, user)
+      expect(searchedFrom()).toEqual('2030-11-01')
+      expect(getPrisonerAdjudicationHistory.mock.calls[0][1].toDate).toBeUndefined()
+    })
+
+    it.each([
+      ['with no date from', {}],
+      ['with a date from', { fromDate: moment('2029-01-01') }],
+    ])(
+      'finds nothing, without asking the API, if the chosen dates end before the period began, %s',
+      async (_, from) => {
+        const result = await service.getAdjudicationHistory(
+          prisoner,
+          '2030-11-01T10:00:00',
+          { ...current, ...from, toDate: moment('2030-10-31') },
+          pageRequest,
+          user,
+        )
+        expect(getPrisonerAdjudicationHistory).not.toHaveBeenCalled()
+        expect(result).toEqual({ size: 20, number: 1, totalElements: 0, content: [] })
+      },
+    )
+
+    it('still searches if the chosen dates end on the day the period began', async () => {
+      await service.getAdjudicationHistory(
+        prisoner,
+        '2030-11-01T10:00:00',
+        { ...current, toDate: moment('2030-11-01') },
+        pageRequest,
+        user,
+      )
+      expect(searchedFrom()).toEqual('2030-11-01')
+    })
+
+    it('ignores an establishment that is still selected when all periods are chosen', async () => {
       const result = await service.getAdjudicationHistory(
         prisoner,
-        [],
-        { bookingType: AdjudicationHistoryBookingType.CURRENT, status: allStatuses },
+        '2030-11-01T10:00:00',
+        { bookingType: AdjudicationHistoryBookingType.ALL, status: allStatuses, agency: 'LEI' },
         pageRequest,
         user,
       )
-      expect(getPrisonerAdjudicationHistory).not.toHaveBeenCalled()
-      expect(result).toEqual({ size: 20, number: 1, totalElements: 0, content: [] })
+      expect(getPrisonerAdjudicationHistory).toHaveBeenCalledWith('G6123VU', expect.anything(), [], pageRequest)
+      expect(page.content[0].originatingAgencyId).toEqual('MDI')
+      expect(result).toEqual(page)
     })
-    it('calls the all bookings endpoint if user selects all bookings', async () => {
-      getPrisonerAdjudicationHistoryAllBookings.mockResolvedValue({
-        size: 20,
-        number: 1,
-        totalElements: 1,
-        content: [testData.reportedAdjudication({ chargeNumber: '1234', prisonerNumber: 'G6123VU' })],
-      })
-      const result = await service.getAdjudicationHistory(
+
+    it('searches every period in custody, from any chosen date, when all periods are chosen', async () => {
+      await service.getAdjudicationHistory(
         prisoner,
-        agencies,
-        { bookingType: AdjudicationHistoryBookingType.ALL, status: allStatuses },
+        '2030-11-01T10:00:00',
+        { bookingType: AdjudicationHistoryBookingType.ALL, status: allStatuses, fromDate: moment('2020-01-01') },
         pageRequest,
         user,
       )
-      expect(getPrisonerAdjudicationHistoryAllBookings).toHaveBeenCalled()
-      expect(getPrisonerAdjudicationHistory).not.toHaveBeenCalled()
-      expect(result).toEqual({
-        size: 20,
-        number: 1,
-        totalElements: 1,
-        content: [testData.reportedAdjudication({ chargeNumber: '1234', prisonerNumber: 'G6123VU' })],
-      })
+      expect(getPrisonerAdjudicationHistory).toHaveBeenCalledWith('G6123VU', expect.anything(), [], pageRequest)
+      expect(searchedFrom()).toEqual('2020-01-01')
     })
   })
 
