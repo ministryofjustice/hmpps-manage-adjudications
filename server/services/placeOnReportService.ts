@@ -327,16 +327,15 @@ export default class PlaceOnReportService {
 
     const prisonerDetails = new Map(
       (
-        await new PrisonApiClient(user.token).getBatchPrisonerDetails(
-          pageResponse.content.map(report => report.prisonerNumber),
-        )
+        await new PrisonerSearchClient(token).getPrisoners(pageResponse.content.map(report => report.prisonerNumber))
       ).map(prisonerDetail => [prisonerDetail.offenderNo, prisonerDetail]),
     )
 
     const getEnhancedReportsByUser = (draftAdjudication: DraftAdjudication) => {
       const prisoner = prisonerDetails.get(draftAdjudication.prisonerNumber)
-      const displayName = convertToTitleCase(`${prisoner.lastName}, ${prisoner.firstName}`)
-      const friendlyName = convertToTitleCase(`${prisoner.firstName} ${prisoner.lastName}`)
+      // Prisoner Search leaves out a prisoner it cannot find, for example after a merge
+      const displayName = prisoner ? convertToTitleCase(`${prisoner.lastName}, ${prisoner.firstName}`) : 'Unknown'
+      const friendlyName = prisoner ? convertToTitleCase(`${prisoner.firstName} ${prisoner.lastName}`) : 'Unknown'
       const formattedDiscoveryDateTime = getDate(
         draftAdjudication.incidentDetails.dateTimeOfDiscovery,
         'D MMMM YYYY - HH:mm',

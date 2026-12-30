@@ -394,9 +394,9 @@ export default class ReportedAdjudicationsService {
     )
 
     const prisonerDetails = new Map(
-      (
-        await new PrisonApiClient(user.token).getBatchPrisonerDetails(pageResponse.content.map(_ => _.prisonerNumber))
-      ).map(prisonerDetail => [prisonerDetail.offenderNo, prisonerDetail]),
+      (await new PrisonerSearchClient(token).getPrisoners(pageResponse.content.map(_ => _.prisonerNumber))).map(
+        prisonerDetail => [prisonerDetail.offenderNo, prisonerDetail],
+      ),
     )
 
     return this.mapData(pageResponse, reportedAdjudication => {
@@ -417,14 +417,15 @@ export default class ReportedAdjudicationsService {
     filter: ReportedAdjudicationFilter,
     pageRequest: ApiPageRequest,
   ): Promise<ApiPageResponse<ReportedAdjudicationEnhanced>> {
+    const token = await this.hmppsAuthClient.getSystemClientToken(user.username)
     const pageResponse = await new ManageAdjudicationsUserTokensClient(user).getAllCompletedAdjudications(
       filter,
       pageRequest,
     )
     const prisonerDetails = new Map(
-      (
-        await new PrisonApiClient(user.token).getBatchPrisonerDetails(pageResponse.content.map(_ => _.prisonerNumber))
-      ).map(prisonerDetail => [prisonerDetail.offenderNo, prisonerDetail]),
+      (await new PrisonerSearchClient(token).getPrisoners(pageResponse.content.map(_ => _.prisonerNumber))).map(
+        prisonerDetail => [prisonerDetail.offenderNo, prisonerDetail],
+      ),
     )
 
     const usernamesInPage = new Set(pageResponse.content.map(adj => adj.createdByUserId))
@@ -460,15 +461,16 @@ export default class ReportedAdjudicationsService {
     filter: TransferredAdjudicationFilter,
     pageRequest: ApiPageRequest,
   ): Promise<ApiPageResponse<ReportedAdjudicationEnhanced>> {
+    const token = await this.hmppsAuthClient.getSystemClientToken(user.username)
     const pageResponse = await new ManageAdjudicationsUserTokensClient(user).getTransferredAdjudications(
       filter,
       pageRequest,
     )
 
     const prisonerDetails = new Map(
-      (
-        await new PrisonApiClient(user.token).getBatchPrisonerDetails(pageResponse.content.map(_ => _.prisonerNumber))
-      ).map(prisonerDetail => [prisonerDetail.offenderNo, prisonerDetail]),
+      (await new PrisonerSearchClient(token).getPrisoners(pageResponse.content.map(_ => _.prisonerNumber))).map(
+        prisonerDetail => [prisonerDetail.offenderNo, prisonerDetail],
+      ),
     )
 
     const restrictedPrisonerNumbers = await this.highProfilePrisonerService.getRestrictedPrisonerNumbers(
@@ -581,7 +583,7 @@ export default class ReportedAdjudicationsService {
     token: string,
     user: User,
   ): Promise<Map<string, PrisonerSimpleResult>> {
-    const prisoners = await new PrisonApiClient(token).getBatchPrisonerDetails(prisonerNumbers)
+    const prisoners = await new PrisonerSearchClient(token).getPrisoners(prisonerNumbers)
     const restrictedPrisonerNumbers = await this.highProfilePrisonerService.getRestrictedPrisonerNumbers(
       prisoners.map(({ offenderNo, agencyId }) => ({ prisonerNumber: offenderNo, prisonId: agencyId })),
       user,
@@ -1070,9 +1072,10 @@ export default class ReportedAdjudicationsService {
     const { hearings } = results
 
     const prisonerDetails = new Map(
-      (await new PrisonApiClient(user.token).getBatchPrisonerDetails(hearings.map(_ => _.prisonerNumber))).map(
-        prisonerDetail => [prisonerDetail.offenderNo, prisonerDetail],
-      ),
+      (await new PrisonerSearchClient(token).getPrisoners(hearings.map(_ => _.prisonerNumber))).map(prisonerDetail => [
+        prisonerDetail.offenderNo,
+        prisonerDetail,
+      ]),
     )
     const enhancedHearings = hearings.map(hearing => {
       return this.enhanceHearing(hearing, prisonerDetails.get(hearing.prisonerNumber))
