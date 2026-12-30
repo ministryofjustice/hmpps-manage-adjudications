@@ -33,24 +33,10 @@ context('Print notice of being placed on report (DIS 1 and 2)', () => {
         },
       },
     })
-    cy.task('stubGetSecondaryLanguages', {
-      bookingId: 123,
-      response: [
-        {
-          code: 'SPA',
-          description: 'Spanish',
-          canRead: true,
-          canWrite: false,
-          canSpeak: true,
-        },
-        {
-          code: 'GER',
-          description: 'German',
-          canRead: true,
-          canWrite: false,
-          canSpeak: false,
-        },
-      ],
+    cy.task('stubGetCommunicationNeeds', {
+      prisonerNumber: 'G6415GD',
+      preferredSpokenLanguage: 'French',
+      secondaryLanguages: ['Spanish', 'German'],
     })
     cy.task('stubGetLearnerProfile', {
       prisonerNumber: 'G6415GD',

@@ -2,7 +2,6 @@ import moment from 'moment'
 import type { PermissionsService } from '@ministryofjustice/hmpps-prison-permissions-lib'
 import ReportedAdjudicationsService from './reportedAdjudicationsService'
 
-import PrisonApiClient from '../data/prisonApiClient'
 import PrisonerSearchClient from '../data/prisonerSearchClient'
 import ManageAdjudicationsSystemTokensClient from '../data/manageAdjudicationsSystemTokensClient'
 import HmppsAuthClient from '../data/hmppsAuthClient'
@@ -29,12 +28,12 @@ import UserService from './userService'
 import { LocationsApiLocation } from '../data/PrisonLocationResult'
 import HighProfilePrisonerService from './highProfilePrisonerService'
 import config from '../config'
+import { CommunicationNeedsApi } from '../data/communicationNeedsApi'
 
 const testData = new TestData()
 
 const getPrisoner = jest.fn()
-const getPreferredLanguage = jest.fn()
-const getSecondaryLanguages = jest.fn()
+const getLanguages = jest.fn()
 const getReportedAdjudication = jest.fn()
 const getNeurodiversitiesForReport = jest.fn()
 const getPrisoners = jest.fn()
@@ -63,13 +62,14 @@ jest.mock('../data/hmppsManageUsersClient')
 jest.mock('../data/prisonApiClient', () => {
   return jest.fn().mockImplementation(() => {
     return {
-      getPreferredLanguage,
-      getSecondaryLanguages,
       getDamageObligation,
       getBalances,
     }
   })
 })
+jest.mock('../data/communicationNeedsApi', () => ({
+  CommunicationNeedsApi: jest.fn().mockImplementation(() => ({ getLanguages })),
+}))
 jest.mock('../data/prisonerSearchClient', () => {
   return jest.fn().mockImplementation(() => {
     return { getPrisoner, getPrisoners }
@@ -322,25 +322,6 @@ describe('reportedAdjudicationsService', () => {
             lastName: 'SMITH',
           }),
         )
-        getPreferredLanguage.mockResolvedValue('Spanish')
-
-        getSecondaryLanguages.mockResolvedValue([
-          {
-            code: 'SPA',
-            description: 'Spanish',
-            canRead: true,
-            canWrite: false,
-            canSpeak: true,
-          },
-          {
-            code: 'GER',
-            description: 'German',
-            canRead: true,
-            canWrite: false,
-            canSpeak: false,
-          },
-        ])
-
         getNeurodiversitiesForReport.mockResolvedValue(['Hearing impairment', 'Visual impairment'])
       })
 
@@ -361,8 +342,6 @@ describe('reportedAdjudicationsService', () => {
           prisonerFirstName: 'JOHN',
           prisonerLastName: 'SMITH',
           prisonerNumber: 'A1234AA',
-          prisonerPreferredNonEnglishLanguage: 'Spanish',
-          prisonerOtherLanguages: ['Spanish', 'German'],
           prisonerNeurodiversities: ['Hearing impairment', 'Visual impairment'],
           statement: 'Example statement',
           reportingOfficer: 'T. User',
@@ -379,37 +358,31 @@ describe('reportedAdjudicationsService', () => {
 
         expect(ManageAdjudicationsSystemTokensClient).toHaveBeenCalledWith(token, user)
         expect(getReportedAdjudication).toHaveBeenCalledWith('123')
-        expect(PrisonApiClient).toHaveBeenCalledWith(token)
         expect(getPrisoner).toHaveBeenCalledWith('A1234AA')
-        expect(getPreferredLanguage).toHaveBeenCalledWith('A1234AA')
+        expect(getLanguages).not.toHaveBeenCalled()
         expect(getNeurodiversitiesForReport).toHaveBeenCalledWith('A1234AA', token)
       })
     })
+  })
 
-    describe('with english only language information', () => {
-      beforeEach(() => {
-        getReportedAdjudication.mockResolvedValue({
-          reportedAdjudication: testData.reportedAdjudication({
-            chargeNumber: '123',
-            prisonerNumber: 'A1234AA',
-          }),
-        })
-        getPrisoner.mockResolvedValue(
-          testData.prisonerResultSummary({
-            offenderNo: 'A1234AA',
-            firstName: 'JOHN',
-            lastName: 'SMITH',
-          }),
-        )
-        getPreferredLanguage.mockResolvedValue('English')
-        getSecondaryLanguages.mockResolvedValue([])
+  describe('getPrisonerLanguages', () => {
+    it('returns the preferred language and the other languages', async () => {
+      getLanguages.mockResolvedValue({ preferredSpokenLanguage: 'Spanish', secondaryLanguages: ['French', 'German'] })
+
+      expect(await service.getPrisonerLanguages('A1234AA', user)).toEqual({
+        prisonerPreferredNonEnglishLanguage: 'Spanish',
+        prisonerOtherLanguages: ['French', 'German'],
       })
+      expect(CommunicationNeedsApi).toHaveBeenCalledWith(token)
+      expect(getLanguages).toHaveBeenCalledWith('A1234AA')
+    })
 
-      it('returns the correct data', async () => {
-        const result = await service.getConfirmationDetails('123', user)
+    it.each([['English'], [undefined]])('has no preferred language to show when it is %s', async preferred => {
+      getLanguages.mockResolvedValue({ preferredSpokenLanguage: preferred, secondaryLanguages: [] })
 
-        expect(result.prisonerPreferredNonEnglishLanguage).toBeNull()
-        expect(result.prisonerOtherLanguages.length).toEqual(0)
+      expect(await service.getPrisonerLanguages('A1234AA', user)).toEqual({
+        prisonerPreferredNonEnglishLanguage: null,
+        prisonerOtherLanguages: [],
       })
     })
   })
@@ -1781,7 +1754,6 @@ describe('reportedAdjudicationsService', () => {
           prisonId: 'MDI',
           localName: 'Adjudication room',
         } as LocationsApiLocation)
-        getSecondaryLanguages.mockResolvedValue([])
         getReportedAdjudication.mockResolvedValue({
           reportedAdjudication: testData.reportedAdjudication({
             chargeNumber: '123',

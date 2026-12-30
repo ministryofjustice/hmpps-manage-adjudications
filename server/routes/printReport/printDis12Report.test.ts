@@ -17,6 +17,8 @@ const reportedAdjudicationsService = new ReportedAdjudicationsService(
 let app: Express
 
 beforeEach(() => {
+  reportedAdjudicationsService.getConfirmationDetails.mockResolvedValue(reportedAdjudicationInformation)
+  reportedAdjudicationsService.getPrisonerLanguages.mockResolvedValue(languages)
   app = appWithAllRoutes({ production: false }, { reportedAdjudicationsService })
 })
 
@@ -25,8 +27,6 @@ const reportedAdjudicationInformation = {
   prisonerFirstName: 'John',
   prisonerLastName: 'Smith',
   prisonerNumber: 'H5123BY',
-  prisonerPreferredNonEnglishLanguage: 'French',
-  prisonerOtherLanguages: ['English', 'Spanish'],
   prisonerNeurodiversities: ['Moderate learning difficulty', 'Dyslexia'],
   incidentAgencyName: 'Moorland (HMP & YOI)',
   incidentLocationName: 'Adj',
@@ -39,7 +39,10 @@ const reportedAdjudicationInformation = {
   isYouthOffender: false,
 }
 
-reportedAdjudicationsService.getConfirmationDetails.mockResolvedValue(reportedAdjudicationInformation)
+const languages = {
+  prisonerPreferredNonEnglishLanguage: 'French',
+  prisonerOtherLanguages: ['English', 'Spanish'],
+}
 
 afterEach(() => {
   jest.resetAllMocks()
@@ -58,6 +61,7 @@ describe('GET /print-report', () => {
         expect(res.text).toContain('They have recorded disabilities')
         expect(res.text).toContain('Moderate learning difficulty')
         expect(res.text).toContain('Dyslexia')
+        expect(reportedAdjudicationsService.getPrisonerLanguages).toHaveBeenCalledWith('H5123BY', expect.anything())
       })
   })
 
@@ -75,8 +79,8 @@ describe('GET /print-report', () => {
   })
 
   it('should not show any language information if no primary language provided', () => {
-    reportedAdjudicationsService.getConfirmationDetails.mockResolvedValue({
-      ...reportedAdjudicationInformation,
+    reportedAdjudicationsService.getPrisonerLanguages.mockResolvedValue({
+      ...languages,
       prisonerPreferredNonEnglishLanguage: null,
     })
     return request(app)
@@ -89,9 +93,9 @@ describe('GET /print-report', () => {
   })
 
   it('should not show the secondary language text if no secondary languages provided', () => {
-    reportedAdjudicationsService.getConfirmationDetails.mockResolvedValue({
-      ...reportedAdjudicationInformation,
-      prisonerOtherLanguages: null,
+    reportedAdjudicationsService.getPrisonerLanguages.mockResolvedValue({
+      ...languages,
+      prisonerOtherLanguages: [],
     })
     return request(app)
       .get(adjudicationUrls.printReport.urls.dis12('123'))

@@ -3,7 +3,6 @@ import type { Readable } from 'stream'
 import logger from '../../logger'
 import config from '../config'
 import RestClient from './restClient'
-import { SecondaryLanguage } from './SecondaryLanguageResult'
 
 export interface DamageObligation {
   id: number
@@ -42,19 +41,6 @@ export default class PrisonApiClient {
           ? logger.info(`No prisoner image available for prisonerNumber: ${prisonerNumber}`)
           : this.restClient.defaultErrorLogger(error),
     }) as Promise<Readable>
-  }
-
-  // Prisoner Search holds only language codes. The DIS forms still read the preferred spoken language here until
-  // it moves to the Communication Needs API with the secondary languages (IR-2097)
-  async getPreferredLanguage(prisonerNumber: string): Promise<string | undefined> {
-    const { language } = await this.restClient.get<{ language?: string }>({ path: `/api/offenders/${prisonerNumber}` })
-    return language
-  }
-
-  async getSecondaryLanguages(bookingId: number): Promise<SecondaryLanguage[]> {
-    return this.restClient.get({
-      path: `/api/bookings/${bookingId}/secondary-languages`,
-    })
   }
 
   async getDamageObligation(offenderNo: string): Promise<DamageObligation[]> {

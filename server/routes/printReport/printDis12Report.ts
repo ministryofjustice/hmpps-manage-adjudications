@@ -13,15 +13,17 @@ export default class PrintDis12ReportRoutes {
     const { user } = res.locals
 
     const adjudicationDetails = await this.reportedAdjudicationsService.getConfirmationDetails(chargeNumber, user)
+    const { prisonerPreferredNonEnglishLanguage, prisonerOtherLanguages } =
+      await this.reportedAdjudicationsService.getPrisonerLanguages(adjudicationDetails.prisonerNumber, user)
     return res.render(`pages/printDis12Report`, {
       chargeNumber,
       expirationTime: formatTimestampToTime(adjudicationDetails.reportExpirationDateTime),
       expirationDay: formatTimestampToDate(adjudicationDetails.reportExpirationDateTime, 'dddd, D MMMM yyyy'),
       prisonerFirstAndLastName: formatName(adjudicationDetails.prisonerFirstName, adjudicationDetails.prisonerLastName),
-      showPrisonerPreferredLanguage: adjudicationDetails.prisonerPreferredNonEnglishLanguage != null,
-      prisonerPreferredLanguage: adjudicationDetails.prisonerPreferredNonEnglishLanguage,
-      showPrisonerOtherLanguages: adjudicationDetails.prisonerOtherLanguages?.length > 0,
-      prisonerOtherLanguages: adjudicationDetails.prisonerOtherLanguages,
+      showPrisonerPreferredLanguage: prisonerPreferredNonEnglishLanguage != null,
+      prisonerPreferredLanguage: prisonerPreferredNonEnglishLanguage,
+      showPrisonerOtherLanguages: prisonerOtherLanguages.length > 0,
+      prisonerOtherLanguages,
       showPrisonerNeurodiversities: adjudicationDetails.prisonerNeurodiversities?.length > 0,
       prisonerNeurodiversities: adjudicationDetails.prisonerNeurodiversities,
       prisonerReportHref: `${adjudicationUrls.printPdf.urls.dis12(chargeNumber)}?copy=prisoner`,

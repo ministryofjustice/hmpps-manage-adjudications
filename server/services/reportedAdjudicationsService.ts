@@ -1,8 +1,14 @@
 import moment from 'moment'
-import { ConfirmedOnReportChangedData, ConfirmedOnReportData, DIS7Data } from '../data/ConfirmedOnReportData'
+import {
+  ConfirmedOnReportChangedData,
+  ConfirmedOnReportData,
+  DIS7Data,
+  PrisonerLanguagesData,
+} from '../data/ConfirmedOnReportData'
 import HmppsAuthClient from '../data/hmppsAuthClient'
 import PrisonApiClient from '../data/prisonApiClient'
 import PrisonerSearchClient from '../data/prisonerSearchClient'
+import { CommunicationNeedsApi } from '../data/communicationNeedsApi'
 import ManageAdjudicationsSystemTokensClient, {
   AgencyReportCounts,
   Dis5AdjudicationsAndMoneyPrintSupport,
@@ -316,15 +322,10 @@ export default class ReportedAdjudicationsService {
     const prisoner = await new PrisonerSearchClient(token).getPrisoner(
       adjudicationData.reportedAdjudication.prisonerNumber,
     )
-    const [preferredLanguage, secondaryLanguages, prisonerNeurodiversities, currentLocation] = await Promise.all([
-      new PrisonApiClient(token).getPreferredLanguage(adjudicationData.reportedAdjudication.prisonerNumber),
-      new PrisonApiClient(token).getSecondaryLanguages(prisoner.bookingId),
+    const [prisonerNeurodiversities, currentLocation] = await Promise.all([
       this.curiousApiService.getNeurodiversitiesForReport(adjudicationData.reportedAdjudication.prisonerNumber, token),
       this.getCurrentLocationForForms(prisoner, user),
     ])
-
-    const prisonerPreferredNonEnglishLanguage = getNonEnglishLanguage(preferredLanguage)
-    const prisonerOtherLanguages = secondaryLanguages?.map(l => l.description)
 
     const location = await this.locationService.getIncidentLocation(
       adjudicationData.reportedAdjudication.incidentDetails.locationUuid,
@@ -343,8 +344,6 @@ export default class ReportedAdjudicationsService {
       prisonerNumber: adjudicationData.reportedAdjudication.prisonerNumber,
       prisonerFirstName: prisoner.firstName,
       prisonerLastName: prisoner.lastName,
-      prisonerPreferredNonEnglishLanguage,
-      prisonerOtherLanguages,
       prisonerNeurodiversities,
       statement: adjudicationData.reportedAdjudication.incidentStatement.statement,
       incidentLocationName: location.localName,
@@ -356,6 +355,21 @@ export default class ReportedAdjudicationsService {
       isYouthOffender: adjudicationData.reportedAdjudication.isYouthOffender,
       nonParoleDate: prisoner.sentenceDetail.nonParoleDate,
       bookingId: prisoner.bookingId,
+    }
+  }
+
+  /**
+   * The languages shown on the page for printing the DIS 1 and 2. Kept out of getConfirmationDetails because the
+   * other forms use that too, and they should still print when the languages cannot be read
+   */
+  async getPrisonerLanguages(prisonerNumber: string, user: User): Promise<PrisonerLanguagesData> {
+    const token = await this.hmppsAuthClient.getSystemClientToken(user.username)
+    const { preferredSpokenLanguage, secondaryLanguages } = await new CommunicationNeedsApi(token).getLanguages(
+      prisonerNumber,
+    )
+    return {
+      prisonerPreferredNonEnglishLanguage: getNonEnglishLanguage(preferredSpokenLanguage),
+      prisonerOtherLanguages: secondaryLanguages,
     }
   }
 
