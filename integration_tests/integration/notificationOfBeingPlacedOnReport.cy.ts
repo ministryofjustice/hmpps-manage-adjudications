@@ -29,24 +29,9 @@ context('Prisoner has been placed on report', () => {
         },
       },
     })
-    cy.task('stubGetSecondaryLanguages', {
-      bookingId: 123,
-      response: [
-        {
-          code: 'SPA',
-          description: 'Spanish',
-          canRead: true,
-          canWrite: false,
-          canSpeak: true,
-        },
-        {
-          code: 'GER',
-          description: 'German',
-          canRead: true,
-          canWrite: false,
-          canSpeak: false,
-        },
-      ],
+    cy.task('stubGetCommunicationNeeds', {
+      prisonerNumber: 'G6415GD',
+      secondaryLanguages: ['Spanish', 'German'],
     })
     cy.task('stubGetLearnerProfile', {
       prisonerNumber: 'G6415GD',

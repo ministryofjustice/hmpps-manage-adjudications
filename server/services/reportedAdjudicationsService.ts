@@ -1,7 +1,14 @@
 import moment from 'moment'
-import { ConfirmedOnReportChangedData, ConfirmedOnReportData, DIS7Data } from '../data/ConfirmedOnReportData'
+import {
+  ConfirmedOnReportChangedData,
+  ConfirmedOnReportData,
+  DIS7Data,
+  PrisonerLanguagesData,
+} from '../data/ConfirmedOnReportData'
 import HmppsAuthClient from '../data/hmppsAuthClient'
 import PrisonApiClient from '../data/prisonApiClient'
+import PrisonerSearchClient from '../data/prisonerSearchClient'
+import { CommunicationNeedsApi } from '../data/communicationNeedsApi'
 import ManageAdjudicationsSystemTokensClient, {
   AgencyReportCounts,
   Dis5AdjudicationsAndMoneyPrintSupport,
@@ -42,7 +49,7 @@ import {
   NOT_IN_PRISON_NAMES,
   RESTRICTED,
 } from '../utils/utils'
-import { Location, LocationId } from '../data/PrisonLocationResult'
+import { Location, LocationUuid } from '../data/PrisonLocationResult'
 import {
   DamageDetails,
   DraftAdjudication,
@@ -207,7 +214,7 @@ export default class ReportedAdjudicationsService {
       user,
     ).getReportedAdjudication(chargeNumber)
 
-    const prisoner = await new PrisonApiClient(token).getPrisonerDetails(reportedAdjudication.prisonerNumber)
+    const prisoner = await new PrisonerSearchClient(token).getPrisoner(reportedAdjudication.prisonerNumber)
     const currentLocation = await this.getCurrentLocationForForms(prisoner, user)
 
     const location = await this.locationService.getIncidentLocation(
@@ -315,17 +322,13 @@ export default class ReportedAdjudicationsService {
       chargeNumber,
     )
 
-    const prisoner = await new PrisonApiClient(token).getPrisonerDetails(
+    const prisoner = await new PrisonerSearchClient(token).getPrisoner(
       adjudicationData.reportedAdjudication.prisonerNumber,
     )
-    const [secondaryLanguages, prisonerNeurodiversities, currentLocation] = await Promise.all([
-      new PrisonApiClient(token).getSecondaryLanguages(prisoner.bookingId),
+    const [prisonerNeurodiversities, currentLocation] = await Promise.all([
       this.curiousApiService.getNeurodiversitiesForReport(adjudicationData.reportedAdjudication.prisonerNumber, token),
       this.getCurrentLocationForForms(prisoner, user),
     ])
-
-    const prisonerPreferredNonEnglishLanguage = getNonEnglishLanguage(prisoner.language)
-    const prisonerOtherLanguages = secondaryLanguages?.map(l => l.description)
 
     const location = await this.locationService.getIncidentLocation(
       adjudicationData.reportedAdjudication.incidentDetails.locationUuid,
@@ -344,8 +347,6 @@ export default class ReportedAdjudicationsService {
       prisonerNumber: adjudicationData.reportedAdjudication.prisonerNumber,
       prisonerFirstName: prisoner.firstName,
       prisonerLastName: prisoner.lastName,
-      prisonerPreferredNonEnglishLanguage,
-      prisonerOtherLanguages,
       prisonerNeurodiversities,
       statement: adjudicationData.reportedAdjudication.incidentStatement.statement,
       incidentLocationName: location.localName,
@@ -360,13 +361,28 @@ export default class ReportedAdjudicationsService {
     }
   }
 
+  /**
+   * The languages shown on the page for printing the DIS 1 and 2. Kept out of getConfirmationDetails because the
+   * other forms use that too, and they should still print when the languages cannot be read
+   */
+  async getPrisonerLanguages(prisonerNumber: string, user: User): Promise<PrisonerLanguagesData> {
+    const token = await this.hmppsAuthClient.getSystemClientToken(user.username)
+    const { preferredSpokenLanguage, secondaryLanguages } = await new CommunicationNeedsApi(token).getLanguages(
+      prisonerNumber,
+    )
+    return {
+      prisonerPreferredNonEnglishLanguage: getNonEnglishLanguage(preferredSpokenLanguage),
+      prisonerOtherLanguages: secondaryLanguages,
+    }
+  }
+
   async getSimpleConfirmationDetails(chargeNumber: string, user: User): Promise<ConfirmedOnReportChangedData> {
     const token = await this.hmppsAuthClient.getSystemClientToken(user.username)
     const adjudicationData = await new ManageAdjudicationsSystemTokensClient(token, user).getReportedAdjudication(
       chargeNumber,
     )
 
-    const prisoner = await new PrisonApiClient(token).getPrisonerDetails(
+    const prisoner = await new PrisonerSearchClient(token).getPrisoner(
       adjudicationData.reportedAdjudication.prisonerNumber,
     )
     const reporter = await this.hmppsManageUsersClient.getUserFromUsername(
@@ -395,9 +411,9 @@ export default class ReportedAdjudicationsService {
     )
 
     const prisonerDetails = new Map(
-      (
-        await new PrisonApiClient(user.token).getBatchPrisonerDetails(pageResponse.content.map(_ => _.prisonerNumber))
-      ).map(prisonerDetail => [prisonerDetail.offenderNo, prisonerDetail]),
+      (await new PrisonerSearchClient(token).getPrisoners(pageResponse.content.map(_ => _.prisonerNumber))).map(
+        prisonerDetail => [prisonerDetail.offenderNo, prisonerDetail],
+      ),
     )
 
     return this.mapData(pageResponse, reportedAdjudication => {
@@ -418,14 +434,15 @@ export default class ReportedAdjudicationsService {
     filter: ReportedAdjudicationFilter,
     pageRequest: ApiPageRequest,
   ): Promise<ApiPageResponse<ReportedAdjudicationEnhanced>> {
+    const token = await this.hmppsAuthClient.getSystemClientToken(user.username)
     const pageResponse = await new ManageAdjudicationsUserTokensClient(user).getAllCompletedAdjudications(
       filter,
       pageRequest,
     )
     const prisonerDetails = new Map(
-      (
-        await new PrisonApiClient(user.token).getBatchPrisonerDetails(pageResponse.content.map(_ => _.prisonerNumber))
-      ).map(prisonerDetail => [prisonerDetail.offenderNo, prisonerDetail]),
+      (await new PrisonerSearchClient(token).getPrisoners(pageResponse.content.map(_ => _.prisonerNumber))).map(
+        prisonerDetail => [prisonerDetail.offenderNo, prisonerDetail],
+      ),
     )
 
     const usernamesInPage = new Set(pageResponse.content.map(adj => adj.createdByUserId))
@@ -461,15 +478,16 @@ export default class ReportedAdjudicationsService {
     filter: TransferredAdjudicationFilter,
     pageRequest: ApiPageRequest,
   ): Promise<ApiPageResponse<ReportedAdjudicationEnhanced>> {
+    const token = await this.hmppsAuthClient.getSystemClientToken(user.username)
     const pageResponse = await new ManageAdjudicationsUserTokensClient(user).getTransferredAdjudications(
       filter,
       pageRequest,
     )
 
     const prisonerDetails = new Map(
-      (
-        await new PrisonApiClient(user.token).getBatchPrisonerDetails(pageResponse.content.map(_ => _.prisonerNumber))
-      ).map(prisonerDetail => [prisonerDetail.offenderNo, prisonerDetail]),
+      (await new PrisonerSearchClient(token).getPrisoners(pageResponse.content.map(_ => _.prisonerNumber))).map(
+        prisonerDetail => [prisonerDetail.offenderNo, prisonerDetail],
+      ),
     )
 
     const restrictedPrisonerNumbers = await this.highProfilePrisonerService.getRestrictedPrisonerNumbers(
@@ -582,7 +600,7 @@ export default class ReportedAdjudicationsService {
     token: string,
     user: User,
   ): Promise<Map<string, PrisonerSimpleResult>> {
-    const prisoners = await new PrisonApiClient(token).getBatchPrisonerDetails(prisonerNumbers)
+    const prisoners = await new PrisonerSearchClient(token).getPrisoners(prisonerNumbers)
     const restrictedPrisonerNumbers = await this.highProfilePrisonerService.getRestrictedPrisonerNumbers(
       prisoners.map(({ offenderNo, agencyId }) => ({ prisonerNumber: offenderNo, prisonId: agencyId })),
       user,
@@ -921,7 +939,7 @@ export default class ReportedAdjudicationsService {
 
   async getPrisonerDetails(prisonerNumber: string, user: User): Promise<PrisonerResultSummary> {
     const token = await this.hmppsAuthClient.getSystemClientToken(user.username)
-    const prisoner = await new PrisonApiClient(token).getPrisonerDetails(prisonerNumber)
+    const prisoner = await new PrisonerSearchClient(token).getPrisoner(prisonerNumber)
     const restricted = await this.highProfilePrisonerService.isRestricted(
       { prisonerNumber: prisoner.offenderNo, prisonId: prisoner.agencyId },
       user,
@@ -1071,9 +1089,10 @@ export default class ReportedAdjudicationsService {
     const { hearings } = results
 
     const prisonerDetails = new Map(
-      (await new PrisonApiClient(user.token).getBatchPrisonerDetails(hearings.map(_ => _.prisonerNumber))).map(
-        prisonerDetail => [prisonerDetail.offenderNo, prisonerDetail],
-      ),
+      (await new PrisonerSearchClient(token).getPrisoners(hearings.map(_ => _.prisonerNumber))).map(prisonerDetail => [
+        prisonerDetail.offenderNo,
+        prisonerDetail,
+      ]),
     )
     const enhancedHearings = hearings.map(hearing => {
       return this.enhanceHearing(hearing, prisonerDetails.get(hearing.prisonerNumber))
@@ -1100,7 +1119,7 @@ export default class ReportedAdjudicationsService {
       chargeNumber,
     )
 
-    const prisoner = await new PrisonApiClient(token).getPrisonerDetails(
+    const prisoner = await new PrisonerSearchClient(token).getPrisoner(
       adjudicationData.reportedAdjudication.prisonerNumber,
     )
 
@@ -1111,16 +1130,15 @@ export default class ReportedAdjudicationsService {
     }
   }
 
-  async filterAdjudicationsByLocation(
+  /** Only the reports of prisoners on the chosen wing; none if the wing is not one of the possible locations */
+  filterAdjudicationsByLocation(
     adjudications: ReportedAdjudicationEnhancedWithIssuingDetails[],
-    chosenLocationId: LocationId,
-    user: User,
+    chosenLocationUuid: LocationUuid,
+    possibleLocations: Location[],
   ) {
-    const location = await (
-      await this.locationService.getLocationsForUser(user)
-    ).filter(loc => loc.locationId === chosenLocationId)
-    const { locationPrefix } = location[0]
-    return adjudications.filter(adj => this.getLocationPrefix(adj.prisonerLocation) === locationPrefix)
+    const wing = possibleLocations.find(loc => loc.locationUuid === chosenLocationUuid)
+    if (!wing) return []
+    return adjudications.filter(adj => this.getLocationPrefix(adj.prisonerLocation) === wing.locationPrefix)
   }
 
   getLocationPrefix = (locationCode: string) => {
@@ -1332,7 +1350,7 @@ export default class ReportedAdjudicationsService {
     const token = await this.hmppsAuthClient.getSystemClientToken(user.username)
     const [periodsInCustody, prisoner, toAgencyDescription] = await Promise.all([
       new PersonLocationApi(token).getPeriodsInCustody(prisonerNo),
-      new PrisonApiClient(user.token).getPrisonerDetails(prisonerNo),
+      new PrisonerSearchClient(token).getPrisoner(prisonerNo),
       this.getAgencyName(overrideAgencyId, user),
     ])
     const latestArrival = periodsInCustody
@@ -1460,10 +1478,9 @@ export default class ReportedAdjudicationsService {
     )
 
     if (filter.locationId) {
-      const location = possibleLocations.filter(loc => loc.locationId === filter.locationId)
-      const { locationPrefix } = location[0]
+      const wing = possibleLocations.find(loc => loc.locationUuid === filter.locationId)
       awardedPunishmentsAndDamages = awardedPunishmentsAndDamages.filter(
-        apad => this.getLocationPrefix(apad.prisonerLocation) === locationPrefix,
+        apad => wing && this.getLocationPrefix(apad.prisonerLocation) === wing.locationPrefix,
       )
     }
 

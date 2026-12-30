@@ -1,6 +1,7 @@
 import moment from 'moment'
 import PlaceOnReportService from './placeOnReportService'
 import PrisonApiClient from '../data/prisonApiClient'
+import PrisonerSearchClient from '../data/prisonerSearchClient'
 import HmppsAuthClient from '../data/hmppsAuthClient'
 import adjudicationUrls from '../utils/urlGenerator'
 import { PrisonerGender } from '../data/DraftAdjudicationResult'
@@ -12,8 +13,8 @@ import HighProfilePrisonerService from './highProfilePrisonerService'
 const testData = new TestData()
 
 const getPrisonerImage = jest.fn()
-const getPrisonerDetails = jest.fn()
-const getBatchPrisonerDetails = jest.fn()
+const getPrisoner = jest.fn()
+const getPrisoners = jest.fn()
 const postDraftIncidentStatement = jest.fn()
 const startNewDraftAdjudication = jest.fn()
 const getDraftAdjudication = jest.fn()
@@ -31,7 +32,12 @@ jest.mock('../data/hmppsAuthClient')
 jest.mock('../data/hmppsManageUsersClient')
 jest.mock('../data/prisonApiClient', () => {
   return jest.fn().mockImplementation(() => {
-    return { getPrisonerImage, getPrisonerDetails, getAgency, getBatchPrisonerDetails }
+    return { getPrisonerImage, getAgency }
+  })
+})
+jest.mock('../data/prisonerSearchClient', () => {
+  return jest.fn().mockImplementation(() => {
+    return { getPrisoner, getPrisoners }
   })
 })
 jest.mock('../data/manageAdjudicationsSystemTokensClient', () => {
@@ -88,7 +94,7 @@ describe('placeOnReportService', () => {
 
   describe('startNewDraftAdjudication', () => {
     it('returns the adjudication details with new id', async () => {
-      getPrisonerDetails.mockResolvedValue(
+      getPrisoner.mockResolvedValue(
         testData.prisonerResultSummary({
           offenderNo: 'A1234AA',
           firstName: 'John',
@@ -133,7 +139,7 @@ describe('placeOnReportService', () => {
       })
     })
     it('returns the adjudication details with new id and override agency id', async () => {
-      getPrisonerDetails.mockResolvedValue(
+      getPrisoner.mockResolvedValue(
         testData.prisonerResultSummary({
           offenderNo: 'A1234AA',
           firstName: 'John',
@@ -359,7 +365,7 @@ describe('placeOnReportService', () => {
 
   describe('getPrisonerDetails', () => {
     it('returns correctly formatted prisoner details', async () => {
-      getPrisonerDetails.mockResolvedValue(
+      getPrisoner.mockResolvedValue(
         testData.prisonerResultSummary({
           offenderNo: 'A1234AA',
           firstName: 'John',
@@ -376,11 +382,11 @@ describe('placeOnReportService', () => {
           lastName: 'Smith',
         }),
       )
-      expect(PrisonApiClient).toHaveBeenCalledWith(token)
-      expect(getPrisonerDetails).toHaveBeenCalledWith('A1234AA')
+      expect(PrisonerSearchClient).toHaveBeenCalledWith(token)
+      expect(getPrisoner).toHaveBeenCalledWith('A1234AA')
     })
     it('hides the location of a restricted prisoner, keeping their name and number', async () => {
-      getPrisonerDetails.mockResolvedValue(
+      getPrisoner.mockResolvedValue(
         testData.prisonerResultSummary({
           offenderNo: 'A1234AA',
           firstName: 'John',
@@ -405,7 +411,7 @@ describe('placeOnReportService', () => {
       )
     })
     it('displays correct location when the prisoner is in CSWAP', async () => {
-      getPrisonerDetails.mockResolvedValue(
+      getPrisoner.mockResolvedValue(
         testData.prisonerResultSummary({
           offenderNo: 'A1234AA',
           firstName: 'JOHN',
@@ -561,7 +567,7 @@ describe('placeOnReportService', () => {
 
   describe('getAllDraftAdjudicationsForUser', () => {
     it('gets all the users draft reports and enhances them', async () => {
-      getBatchPrisonerDetails.mockResolvedValue([
+      getPrisoners.mockResolvedValue([
         testData.simplePrisoner('A12345', 'JOHN', 'SMITH', '1-2-015'),
         testData.simplePrisoner('G2996UX', 'JACK', 'BURROWS', '1-2-015'),
       ])
@@ -623,6 +629,25 @@ describe('placeOnReportService', () => {
         content: expectedDraftAdjudicationsContent,
       }
       expect(response).toEqual(expected)
+      expect(PrisonerSearchClient).toHaveBeenCalledWith(token)
+      expect(getPrisoners).toHaveBeenCalledWith(['A12345', 'G2996UX'])
+    })
+    it('shows Unknown for a prisoner that Prisoner Search cannot find', async () => {
+      getPrisoners.mockResolvedValue([])
+      getAllDraftAdjudicationsForUser.mockResolvedValue({
+        size: 10,
+        number: 0,
+        totalElements: 1,
+        content: [
+          testData.draftAdjudication({ id: 31, prisonerNumber: 'A12345', dateTimeOfIncident: '2021-11-16T14:15:00' }),
+        ],
+      })
+      const response = await service.getAllDraftAdjudicationsForUser(
+        user,
+        { fromDate: moment('16/11/2021', 'DD/MM/YYYY'), toDate: moment('21/11/2021', 'DD/MM/YYYY') },
+        { size: 20, number: 0 },
+      )
+      expect(response.content[0]).toMatchObject({ displayName: 'Unknown', friendlyName: 'Unknown' })
     })
     it('deals with no returned reports elegantly', async () => {
       getAllDraftAdjudicationsForUser.mockResolvedValue({

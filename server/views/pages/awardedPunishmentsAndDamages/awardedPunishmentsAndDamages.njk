@@ -27,7 +27,7 @@
 
   {{ awardedPunishmentsAndDamagesTabHeader(activeTab, allAwardedPunishmentsAndDamagesHref, financialAwardedPunishmentsAndDamagesHref, additionalDaysAwardedPunishmentsHref) }}
 
-  {{ hearingsAndResidentalLocationFilter({filter: filter, locations: possibleLocations, clearUrl: clearUrl, csrfToken: csrfToken}) }}
+  {{ hearingsAndResidentalLocationFilter({filter: filter, locations: possibleLocations, errors: errors, clearUrl: clearUrl, csrfToken: csrfToken}) }}
 
   {% set rows = [] %}
   {% for result in results %}
@@ -74,7 +74,7 @@
         attributes: { "data-qa": "awarded-punishments-and-damages-results-table", "data-module": "moj-sortable-table" }
       }) }}
     </div>
-  {% else %}
+  {% elif not errors | length %}
     <p class="govuk-body govuk-!-padding-top-3" data-qa="no-results-message">{{ emptyStateText }}</p>
   {% endif %}
 

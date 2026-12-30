@@ -21,6 +21,7 @@ generic-service:
     LOCATIONS_INSIDE_PRISON_API_URL: https://locations-inside-prison-api-preprod.hmpps.service.justice.gov.uk
     SUPPORT_URL: https://support-preprod.hmpps.service.justice.gov.uk/
     PRISONER_SEARCH_API_URL: https://prisoner-search-preprod.prison.service.justice.gov.uk
+    PERSON_COMMUNICATION_NEEDS_API_URL: https://communication-needs-api-preprod.hmpps.service.justice.gov.uk
     PERMISSIONS_API_URL: https://permissions-api-preprod.hmpps.service.justice.gov.uk
     HIGH_PROFILE_PRISONERS_ENABLED: "true"
     DATA_INSIGHTS_API_URL: https://adjudications-insights-api-preprod.hmpps.service.justice.gov.uk

@@ -173,6 +173,15 @@ export default {
       },
       agent: new AgentConfig(),
     },
+    communicationNeeds: {
+      url: get('PERSON_COMMUNICATION_NEEDS_API_URL', 'http://localhost:8080', requiredInProduction),
+      healthPath: '/health/ping',
+      timeout: {
+        response: Number(get('PERSON_COMMUNICATION_NEEDS_API_TIMEOUT_RESPONSE', 10000)),
+        deadline: Number(get('PERSON_COMMUNICATION_NEEDS_API_TIMEOUT_DEADLINE', 10000)),
+      },
+      agent: new AgentConfig(),
+    },
     adjudications: {
       url: get('MANAGE_ADJUDICATIONS_API_URL', 'http://localhost:3003', requiredInProduction),
       healthPath: '/health/ping',

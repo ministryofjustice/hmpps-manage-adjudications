@@ -21,7 +21,7 @@ context('Awarded punishments and damages', () => {
     cy.task('reset')
     cy.task('stubSignIn')
     cy.task('stubAuthUser')
-    cy.task('stubGetUsersLocations', testData.residentialLocationsFromPrisonApi())
+    cy.task('stubGetResidentialFirstLevel', { response: testData.wingsFromLocationsApi() })
     cy.task('stubGetHearingsGivenAgencyAndDate', {
       hearingDate: today.format('YYYY-MM-DD'),
       response: {
@@ -330,7 +330,7 @@ context('Awarded punishments and damages', () => {
         `?hearingDate=${`${today.date()}`.padStart(2, '0')}%2F${`${month}`.padStart(
           2,
           '0',
-        )}%2F${today.year()}&locationId=25538`,
+        )}%2F${today.year()}&locationId=location-1`,
       )
     })
     // P3785CP should be filtered out based on the locationId
@@ -341,7 +341,7 @@ context('Awarded punishments and damages', () => {
     cy.visit(
       adjudicationUrls.awardedPunishmentsAndDamages.urls.filter({
         hearingDate: today.format('DD/MM/YYYY'),
-        locationId: '27102',
+        locationId: 'location-4',
       }),
     )
     const awardedPunishmentsAndDamagesPage: AwardedPunishmentsAndDamagesPage = Page.verifyOnPage(
@@ -360,7 +360,7 @@ context('Awarded punishments and damages - Financial', () => {
     cy.task('reset')
     cy.task('stubSignIn')
     cy.task('stubAuthUser')
-    cy.task('stubGetUsersLocations', testData.residentialLocationsFromPrisonApi())
+    cy.task('stubGetResidentialFirstLevel', { response: testData.wingsFromLocationsApi() })
     cy.task('stubGetHearingsGivenAgencyAndDate', {
       hearingDate: today.format('YYYY-MM-DD'),
       response: {
@@ -590,7 +590,7 @@ context('Awarded punishments and damages - Financial', () => {
         `?hearingDate=${`${today.date()}`.padStart(2, '0')}%2F${`${month}`.padStart(
           2,
           '0',
-        )}%2F${today.year()}&locationId=25538`,
+        )}%2F${today.year()}&locationId=location-1`,
       )
     })
     // P3785CP should be filtered out based on the locationId
@@ -601,7 +601,7 @@ context('Awarded punishments and damages - Financial', () => {
     cy.visit(
       adjudicationUrls.awardedPunishmentsAndDamages.urls.financialFilter({
         hearingDate: today.format('DD/MM/YYYY'),
-        locationId: '27102',
+        locationId: 'location-4',
       }),
     )
     const financialAwardedPunishmentsAndDamagesPage: FinancialAwardedPunishmentsAndDamagesPage = Page.verifyOnPage(
@@ -620,7 +620,7 @@ context('Awarded punishments and damages - Additional days', () => {
     cy.task('reset')
     cy.task('stubSignIn')
     cy.task('stubAuthUser')
-    cy.task('stubGetUsersLocations', testData.residentialLocationsFromPrisonApi())
+    cy.task('stubGetResidentialFirstLevel', { response: testData.wingsFromLocationsApi() })
     cy.task('stubGetHearingsGivenAgencyAndDate', {
       hearingDate: today.format('YYYY-MM-DD'),
       response: {
@@ -838,7 +838,7 @@ context('Awarded punishments and damages - Additional days', () => {
         `?hearingDate=${`${today.date()}`.padStart(2, '0')}%2F${`${month}`.padStart(
           2,
           '0',
-        )}%2F${today.year()}&locationId=25538`,
+        )}%2F${today.year()}&locationId=location-1`,
       )
     })
     // P3785CP should be filtered out based on the locationId
@@ -849,7 +849,7 @@ context('Awarded punishments and damages - Additional days', () => {
     cy.visit(
       adjudicationUrls.awardedPunishmentsAndDamages.urls.additionalDaysFilter({
         hearingDate: today.format('DD/MM/YYYY'),
-        locationId: '27102',
+        locationId: 'location-4',
       }),
     )
     const additionalDaysAwardedPunishmentsPage: AdditionalDaysAwardedPunishmentsPage = Page.verifyOnPage(

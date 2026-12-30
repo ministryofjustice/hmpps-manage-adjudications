@@ -1,9 +1,11 @@
 import { Request, Response } from 'express'
 import ReportedAdjudicationsService from '../../services/reportedAdjudicationsService'
 import LocationService from '../../services/locationService'
+import { Location } from '../../data/PrisonLocationResult'
 import { FormError } from '../../@types/template'
 import {
   validate,
+  validateLocation,
   uiPrintDISFormFilterFromRequest,
   fillInPrintDISFormFilterDefaults,
   printDISFormfilterFromUiFilter,
@@ -23,11 +25,10 @@ export default class printCompletedDISFormsRoutes {
   private renderView = async (
     res: Response,
     filter: PrintDISFormsUiFilter,
+    possibleLocations: Location[],
     results: ReportedAdjudicationEnhancedWithIssuingDetails[],
     errors: FormError[],
   ): Promise<void> => {
-    const { user } = res.locals
-    const possibleLocations = await this.locationService.getLocationsForUser(user)
     return res.render(`pages/printCompletedDIS12Forms`, {
       reports: results,
       filter,
@@ -42,18 +43,23 @@ export default class printCompletedDISFormsRoutes {
     const { user } = res.locals
     const uiFilter = fillInPrintDISFormFilterDefaults(uiPrintDISFormFilterFromRequest(req))
     const filter = printDISFormfilterFromUiFilter(uiFilter)
+    const possibleLocations = await this.locationService.getLocationsForUser(user)
+    const errors = validateLocation(filter.locationId, possibleLocations)
+    if (errors.length) return this.renderView(res, uiFilter, possibleLocations, [], errors)
+
     const results = await this.reportedAdjudicationsService.getAdjudicationDISFormData(res.locals.user, filter, true)
     const filteredResults = filter.locationId
-      ? await this.reportedAdjudicationsService.filterAdjudicationsByLocation(results, filter.locationId, user)
+      ? this.reportedAdjudicationsService.filterAdjudicationsByLocation(results, filter.locationId, possibleLocations)
       : results
-    return this.renderView(res, uiFilter, filteredResults, [])
+    return this.renderView(res, uiFilter, possibleLocations, filteredResults, [])
   }
 
   submit = async (req: Request, res: Response): Promise<void> => {
     const uiFilter = PrintDISFormUiFilterFromBody(req)
     const errors = validate(uiFilter)
     if (errors && errors.length !== 0) {
-      return this.renderView(res, uiFilter, [], errors)
+      const possibleLocations = await this.locationService.getLocationsForUser(res.locals.user)
+      return this.renderView(res, uiFilter, possibleLocations, [], errors)
     }
     return res.redirect(adjudicationUrls.printCompletedDisForms.urls.filter(uiFilter))
   }

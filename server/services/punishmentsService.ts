@@ -23,7 +23,7 @@ import {
 import ManageAdjudicationsSystemTokensClient, {
   ConsecutiveAdditionalDaysReport,
 } from '../data/manageAdjudicationsSystemTokensClient'
-import PrisonApiClient from '../data/prisonApiClient'
+import PrisonerSearchClient from '../data/prisonerSearchClient'
 import { convertToTitleCase, formatTimestampTo, getFormattedOfficerName } from '../utils/utils'
 import PrisonerResult from '../data/prisonerResult'
 import adjudicationUrls from '../utils/urlGenerator'
@@ -409,7 +409,7 @@ export default class PunishmentsService {
     const token = await this.hmppsAuthClient.getSystemClientToken(user.username)
     const manageAdjudicationsClient = new ManageAdjudicationsUserTokensClient(user)
     const reportedAdjudication = await this.getReportedAdjudication(chargeNumber, user)
-    const prisoner = await new PrisonApiClient(token).getPrisonerDetails(reportedAdjudication.prisonerNumber)
+    const prisoner = await new PrisonerSearchClient(token).getPrisoner(reportedAdjudication.prisonerNumber)
 
     const suspendedPunishments = await manageAdjudicationsClient.getSuspendedPunishments(
       prisoner.offenderNo,
@@ -430,7 +430,7 @@ export default class PunishmentsService {
   ): Promise<ActivityDetails> {
     const token = await this.hmppsAuthClient.getSystemClientToken(user.username)
     const reportedAdjudication = await this.getReportedAdjudication(chargeNumber, user)
-    const prisoner = await new PrisonApiClient(token).getPrisonerDetails(reportedAdjudication.prisonerNumber)
+    const prisoner = await new PrisonerSearchClient(token).getPrisoner(reportedAdjudication.prisonerNumber)
     const completedSessionData = req.session.rehabCompletionInformation
     const punishment = reportedAdjudication.punishments?.filter(p => p.id === punishmentId)[0]
 
@@ -529,7 +529,7 @@ export default class PunishmentsService {
   async getPrisonerDetails(chargeNumber: string, user: User): Promise<PrisonerResult & { friendlyName: string }> {
     const reportedAdjudication = await this.getReportedAdjudication(chargeNumber, user)
     const token = await this.hmppsAuthClient.getSystemClientToken(user.username)
-    const prisoner = await new PrisonApiClient(token).getPrisonerDetails(reportedAdjudication.prisonerNumber)
+    const prisoner = await new PrisonerSearchClient(token).getPrisoner(reportedAdjudication.prisonerNumber)
 
     const enhancedResult = {
       ...prisoner,

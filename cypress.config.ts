@@ -2,6 +2,7 @@ import { defineConfig } from 'cypress'
 
 import { resetStubs, getSentAuditEvents } from './integration_tests/mockApis/wiremock'
 import prisonApi from './integration_tests/mockApis/prisonApi'
+import communicationNeedsApi from './integration_tests/mockApis/communicationNeedsApi'
 import personLocationApi from './integration_tests/mockApis/personLocationApi'
 import prisonRegisterApi from './integration_tests/mockApis/prisonRegisterApi'
 import locationsInsidePrisonApi from './integration_tests/mockApis/locationsInsidePrisonApi'
@@ -108,19 +109,20 @@ export default defineConfig({
         stubPrisonerSearchPing: status => prisonerSearch.stubPing(status),
         stubPermissionsApiPing: status => permissionsApi.stubPing(status),
         stubPrisonApiPing: status => prisonApi.stubPing(status),
+        stubCommunicationNeedsApiPing: status => communicationNeedsApi.stubPing(status),
         stubPrisonRegisterApiPing: status => prisonRegisterApi.stubPrisonRegisterApiPing(status),
         stubLocationsInsidePrisonApiPing: status => locationsInsidePrisonApi.stubPing(status),
         stubAdjudicationsPing: status => adjudications.stubPing(status),
         stubFEComponentsAPIPing: status => feComponent.stubPing(status),
-        stubGetPrisonerDetails: prisonApi.stubGetPrisonerDetails,
+        stubGetPrisonerDetails: prisonerSearch.stubGetPrisonerDetails,
         stubGetLocations: locationsInsidePrisonApi.stubGetLocations,
         stubGetAdjudicationLocations: locationsInsidePrisonApi.stubGetAdjudicationLocations,
         stubGetLocation: locationsInsidePrisonApi.stubGetLocation,
+        stubGetResidentialFirstLevel: locationsInsidePrisonApi.stubGetResidentialFirstLevel,
         stubGetAgency: prisonRegisterApi.stubPrisonRegisterMockAgency,
+        stubGetCommunicationNeeds: communicationNeedsApi.stubGetCommunicationNeeds,
         stubGetPrisonNames: prisonRegisterApi.stubPrisonRegisterPrisonNames,
-        stubGetSecondaryLanguages: prisonApi.stubGetSecondaryLanguages,
-        stubGetBatchPrisonerDetails: prisonApi.stubGetBatchPrisonerDetails,
-        stubGetUsersLocations: prisonApi.stubGetUsersLocations,
+        stubGetBatchPrisonerDetails: prisonerSearch.stubGetBatchPrisonerDetails,
         stubGetPrisonersAlerts: alertApi.stubGetPrisonersAlerts,
         stubGetPeriodsInCustody: personLocationApi.stubGetPeriodsInCustody,
 

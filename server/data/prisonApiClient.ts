@@ -1,13 +1,8 @@
 import type { Readable } from 'stream'
-import { plainToClass } from 'class-transformer'
 
 import logger from '../../logger'
 import config from '../config'
 import RestClient from './restClient'
-import PrisonerSimpleResult from './prisonerSimpleResult'
-import PrisonerResult from './prisonerResult'
-import { Location } from './PrisonLocationResult'
-import { SecondaryLanguage } from './SecondaryLanguageResult'
 
 export interface DamageObligation {
   id: number
@@ -46,34 +41,6 @@ export default class PrisonApiClient {
           ? logger.info(`No prisoner image available for prisonerNumber: ${prisonerNumber}`)
           : this.restClient.defaultErrorLogger(error),
     }) as Promise<Readable>
-  }
-
-  async getPrisonerDetails(prisonerNumber: string): Promise<PrisonerResult> {
-    const result = await this.restClient.get<PrisonerResult>({
-      path: `/api/offenders/${prisonerNumber}`,
-    })
-
-    return plainToClass(PrisonerResult, result, { excludeExtraneousValues: true })
-  }
-
-  async getBatchPrisonerDetails(prisonerNumbers: string[]): Promise<PrisonerSimpleResult[]> {
-    const result = await this.restClient.post<PrisonerSimpleResult[]>({
-      path: `/api/bookings/offenders?activeOnly=false`,
-      data: prisonerNumbers,
-    })
-    return result.map(_ => plainToClass(PrisonerResult, _, { excludeExtraneousValues: false }))
-  }
-
-  async getUsersLocations(): Promise<Location[]> {
-    return this.restClient.get({
-      path: `/api/users/me/locations`,
-    })
-  }
-
-  async getSecondaryLanguages(bookingId: number): Promise<SecondaryLanguage[]> {
-    return this.restClient.get({
-      path: `/api/bookings/${bookingId}/secondary-languages`,
-    })
   }
 
   async getDamageObligation(offenderNo: string): Promise<DamageObligation[]> {

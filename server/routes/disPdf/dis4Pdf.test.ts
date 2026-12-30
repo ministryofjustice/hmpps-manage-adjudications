@@ -1,10 +1,12 @@
 import { Request, Response } from 'express'
+import nock from 'nock'
 
 import ReportedAdjudicationsService from '../../services/reportedAdjudicationsService'
 import { ReportedAdjudication } from '../../data/ReportedAdjudicationResult'
 import { ConfirmedOnReportData } from '../../data/ConfirmedOnReportData'
 import TestData from '../testutils/testData'
 import Dis4Pdf from './dis4Pdf'
+import config from '../../config'
 
 jest.mock('../../services/reportedAdjudicationsService.ts')
 
@@ -28,8 +30,6 @@ const confirmedOnReportData: ConfirmedOnReportData = {
   prisonerFirstName: 'John',
   prisonerLastName: 'Smith',
   prisonerNumber: 'H5123BY',
-  prisonerPreferredNonEnglishLanguage: 'French',
-  prisonerOtherLanguages: ['English', 'Spanish'],
   prisonerNeurodiversities: ['Moderate learning difficulty', 'Dyslexia'],
   incidentAgencyName: 'Moorland (HMP & YOI)',
   incidentLocationName: 'Adj',
@@ -85,5 +85,45 @@ describe('GET /dis4', () => {
         pdfMargins: { marginBottom: '0.8', marginLeft: '0.0', marginRight: '0.0', marginTop: '1.0', scale: '0.93' },
       },
     )
+  })
+
+  it('still renders when the Communication Needs API is not available, as the languages are not on this form', async () => {
+    const { default: ActualService } = jest.requireActual('../../services/reportedAdjudicationsService')
+    const service: ReportedAdjudicationsService = new ActualService(
+      { getSystemClientToken: async () => 'token' },
+      { getUserFromUsername: async () => ({ name: 'Test User' }) },
+      { getNeurodiversitiesForReport: async (): Promise<string[]> => [] },
+      {
+        getIncidentLocation: async () => ({ prisonId: 'MDI', localName: 'Adj' }),
+        getAgency: async () => ({ description: 'Moorland (HMP & YOI)' }),
+      },
+      null,
+      { isRestricted: async () => false },
+    )
+    nock(config.apis.adjudications.url)
+      .get('/reported-adjudications/1524493/v2?includeActivated=true')
+      .reply(200, { reportedAdjudication })
+    nock(config.apis.prisonerSearch.url)
+      .get('/prisoner/G6415GD')
+      .reply(200, { prisonerNumber: 'G6415GD', firstName: 'JOHN', lastName: 'SMITH', prisonId: 'MDI' })
+    const communicationNeeds = nock(config.apis.communicationNeeds.url).persist().get(/.*/).reply(500)
+    const res = {
+      renderPdf: jest.fn(),
+      status: jest.fn().mockReturnThis(),
+      send: jest.fn(),
+      locals: { user: { ...testData.userFromUsername(), meta: { caseLoadId: 'MDI' } } },
+    }
+
+    try {
+      await new Dis4Pdf(service).renderPdf(
+        { params: { chargeNumber: '1524493' } } as unknown as Request,
+        res as unknown as Response,
+      )
+      expect(res.status).not.toHaveBeenCalled()
+      expect(res.renderPdf).toHaveBeenCalledTimes(1)
+      expect(communicationNeeds.isDone()).toBe(false)
+    } finally {
+      nock.cleanAll()
+    }
   })
 })

@@ -13,6 +13,7 @@ import {
 
 import HmppsAuthClient from '../data/hmppsAuthClient'
 import PrisonApiClient from '../data/prisonApiClient'
+import PrisonerSearchClient from '../data/prisonerSearchClient'
 import ManageAdjudicationsSystemTokensClient from '../data/manageAdjudicationsSystemTokensClient'
 
 import PrisonerResult from '../data/prisonerResult'
@@ -81,7 +82,7 @@ export default class PlaceOnReportService {
 
   async getPrisonerDetails(prisonerNumber: string, user: User): Promise<PrisonerResultSummary> {
     const token = await this.hmppsAuthClient.getSystemClientToken(user.username)
-    const prisoner = await new PrisonApiClient(token).getPrisonerDetails(prisonerNumber)
+    const prisoner = await new PrisonerSearchClient(token).getPrisoner(prisonerNumber)
     const restricted = await this.highProfilePrisonerService.isRestricted(
       { prisonerNumber: prisoner.offenderNo, prisonId: prisoner.agencyId },
       user,
@@ -326,16 +327,15 @@ export default class PlaceOnReportService {
 
     const prisonerDetails = new Map(
       (
-        await new PrisonApiClient(user.token).getBatchPrisonerDetails(
-          pageResponse.content.map(report => report.prisonerNumber),
-        )
+        await new PrisonerSearchClient(token).getPrisoners(pageResponse.content.map(report => report.prisonerNumber))
       ).map(prisonerDetail => [prisonerDetail.offenderNo, prisonerDetail]),
     )
 
     const getEnhancedReportsByUser = (draftAdjudication: DraftAdjudication) => {
       const prisoner = prisonerDetails.get(draftAdjudication.prisonerNumber)
-      const displayName = convertToTitleCase(`${prisoner.lastName}, ${prisoner.firstName}`)
-      const friendlyName = convertToTitleCase(`${prisoner.firstName} ${prisoner.lastName}`)
+      // Prisoner Search leaves out a prisoner it cannot find, for example after a merge
+      const displayName = prisoner ? convertToTitleCase(`${prisoner.lastName}, ${prisoner.firstName}`) : 'Unknown'
+      const friendlyName = prisoner ? convertToTitleCase(`${prisoner.firstName} ${prisoner.lastName}`) : 'Unknown'
       const formattedDiscoveryDateTime = getDate(
         draftAdjudication.incidentDetails.dateTimeOfDiscovery,
         'D MMMM YYYY - HH:mm',

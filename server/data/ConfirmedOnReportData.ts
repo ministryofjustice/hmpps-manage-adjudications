@@ -13,14 +13,17 @@ export type ConfirmedOnReportData = {
   prisonerAgencyName: string
   prisonerLivingUnitName: string
   incidentDate: string
-  prisonerPreferredNonEnglishLanguage?: string
-  prisonerOtherLanguages?: Array<string>
   prisonerNeurodiversities?: Array<string>
   createdDateTime: string
   isYouthOffender: boolean
   prisonName?: string
   nonParoleDate?: string
   bookingId?: number
+}
+
+export type PrisonerLanguagesData = {
+  prisonerPreferredNonEnglishLanguage: string | null
+  prisonerOtherLanguages: Array<string>
 }
 
 export type ConfirmedOnReportChangedData = {
