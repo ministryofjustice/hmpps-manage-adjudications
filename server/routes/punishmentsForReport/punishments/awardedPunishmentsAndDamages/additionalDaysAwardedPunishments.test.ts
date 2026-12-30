@@ -59,9 +59,8 @@ beforeEach(() => {
     },
   ]
   reportedAdjudicationsService.getAwardedPunishmentsAndDamages.mockResolvedValue(awardedPunishmentsAndDamages as never)
-  const locations = testData.residentialLocations()
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  locationService.getLocationsForUser.mockResolvedValue(locations as any)
+  const locations = testData.wings()
+  locationService.getLocationsForUser.mockResolvedValue(locations)
   userService.isUserALO.mockResolvedValue(true)
 })
 
@@ -86,7 +85,7 @@ describe('GET /awarded-punishments-and-damages/additional-days', () => {
         .get(
           adjudicationUrls.awardedPunishmentsAndDamages.urls.additionalDaysFilter({
             hearingDate: '04/12/2022',
-            locationId: '722174',
+            locationId: 'location-2',
           }),
         )
         .expect('Content-Type', /html/)
@@ -94,6 +93,24 @@ describe('GET /awarded-punishments-and-damages/additional-days', () => {
           expect(response.text).toContain('View hearing outcomes')
           expect(response.text).toContain('Smith, James G7234VB')
           expect(response.text).toContain('Tovey, Peter G6123VU')
+        })
+    })
+    it('says so, and lists nobody, if the wing in the link is not available', () => {
+      return request(app)
+        .get(
+          adjudicationUrls.awardedPunishmentsAndDamages.urls.additionalDaysFilter({
+            hearingDate: '04/12/2022',
+            locationId: '25538',
+          }),
+        )
+        .expect('Content-Type', /html/)
+        .expect(response => {
+          expect(response.text).toContain(
+            'The residential location you chose is not available. Select another location or clear the filter',
+          )
+          expect(response.text).not.toContain('G7234VB')
+          expect(response.text).not.toContain('There are no hearing')
+          expect(reportedAdjudicationsService.getAwardedPunishmentsAndDamages).not.toHaveBeenCalled()
         })
     })
   })
@@ -127,10 +144,10 @@ describe('POST /awarded-punishments-and-damages/additional-days', () => {
   it('should use correct filter parameters from form - with location', () => {
     return request(app)
       .post(adjudicationUrls.awardedPunishmentsAndDamages.urls.additionalDays())
-      .send({ hearingDate: { date: '04/12/2022' }, locationId: 722174 })
+      .send({ hearingDate: { date: '04/12/2022' }, locationId: 'location-2' })
       .expect(
         'Location',
-        `${adjudicationUrls.awardedPunishmentsAndDamages.urls.additionalDays()}?hearingDate=04%2F12%2F2022&locationId=722174`,
+        `${adjudicationUrls.awardedPunishmentsAndDamages.urls.additionalDays()}?hearingDate=04%2F12%2F2022&locationId=location-2`,
       )
   })
 })

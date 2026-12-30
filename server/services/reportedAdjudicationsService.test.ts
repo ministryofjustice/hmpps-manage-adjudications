@@ -1694,7 +1694,7 @@ describe('reportedAdjudicationsService', () => {
           punishments: [],
         }),
       )
-      const possibleLocations = [{ locationId: 1, locationPrefix: '1-2' }] as unknown as Parameters<
+      const possibleLocations = [{ locationUuid: 'wing-1', locationPrefix: '1-2' }] as unknown as Parameters<
         typeof service.getAwardedPunishmentsAndDamages
       >[1]
 
@@ -1730,7 +1730,7 @@ describe('reportedAdjudicationsService', () => {
           }))
         })
 
-        const getOutcomes = async (locationId: number) => {
+        const getOutcomes = async (locationId: string) => {
           const filter = { hearingDate: '2023-06-23', locationId } as unknown as Parameters<
             typeof service.getAwardedPunishmentsAndDamages
           >[0]
@@ -1751,8 +1751,12 @@ describe('reportedAdjudicationsService', () => {
           ])
         })
 
+        it('gives no outcomes for a wing that is not one of the user’s, such as a NOMIS ID in an old link', async () => {
+          expect(await getOutcomes('25538')).toEqual([])
+        })
+
         it('does not reveal it through the location filter', async () => {
-          expect(await getOutcomes(1)).toEqual([
+          expect(await getOutcomes('wing-1')).toEqual([
             ['A1234AA', '1-2-015'],
             ['G7234VB', '1-2-015'],
           ])
@@ -1857,6 +1861,26 @@ describe('reportedAdjudicationsService', () => {
       })
     })
   })
+  describe('filterAdjudicationsByLocation', () => {
+    const onWing = (chargeNumber: string, prisonerLocation: string) =>
+      ({ chargeNumber, prisonerLocation }) as unknown as Parameters<typeof service.filterAdjudicationsByLocation>[0][0]
+    const reports = [onWing('1', 'MDI-1-2-015'), onWing('2', 'MDI-2-1-001'), onWing('3', 'MDI-1-1-003')]
+
+    const wings = [
+      { locationUuid: 'wing-1', locationPrefix: 'MDI-1', userDescription: 'Houseblock 1', agencyId: 'MDI' },
+      { locationUuid: 'wing-2', locationPrefix: 'MDI-2', userDescription: 'Houseblock 2', agencyId: 'MDI' },
+    ]
+
+    it('keeps the reports of prisoners on the chosen wing', () => {
+      const result = service.filterAdjudicationsByLocation(reports, 'wing-1', wings)
+      expect(result.map(report => report.chargeNumber)).toEqual(['1', '3'])
+    })
+
+    it('keeps no reports if the wing is not one of the user’s, such as a NOMIS ID in an old link', () => {
+      expect(service.filterAdjudicationsByLocation(reports, '25538', wings)).toEqual([])
+    })
+  })
+
   describe('getPrisonsForHistory', () => {
     const moorlandInFilter = { agency: 'MDI', agencyDescription: 'Moorland (HMP & YOI)' }
     const leedsInFilter = { agency: 'LEI', agencyDescription: 'Leeds (HMP)' }

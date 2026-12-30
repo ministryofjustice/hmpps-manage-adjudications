@@ -10,6 +10,7 @@ import {
 } from '../data/ReportedAdjudicationResult'
 import { datePickerDateToMoment, datePickerToApi, momentDateToDatePicker } from './utils'
 import { EstablishmentInformation, FormError } from '../@types/template'
+import { Location, LocationUuid } from '../data/PrisonLocationResult'
 import {
   AdjudicationHistoryBookingType,
   AdjudicationHistoryPunishmentTypeFilter,
@@ -17,12 +18,17 @@ import {
 
 enum ErrorType {
   FROM_DATE_AFTER_TO_DATE = 'FROM_DATE_AFTER_TO_DATE',
+  LOCATION_UNAVAILABLE = 'LOCATION_UNAVAILABLE',
 }
 
 const error: { [key in ErrorType]: FormError } = {
   FROM_DATE_AFTER_TO_DATE: {
     href: '#fromDate[date]',
     text: 'Enter a date that is before or the same as the ‘date to’',
+  },
+  LOCATION_UNAVAILABLE: {
+    href: '#locationId',
+    text: 'The residential location you chose is not available. Select another location or clear the filter',
   },
 }
 
@@ -114,7 +120,8 @@ export const uiAdjudicationHistoryFilterFromRequest = (req: Request): Adjudicati
 
 export type AwardedPunishmentsAndDamagesFilter = {
   hearingDate: string
-  locationId: string | number
+  /** DPS location ID of the wing */
+  locationId: string
 }
 
 export type AwardedPunishmentsAndDamagesUiFilter = {
@@ -150,7 +157,7 @@ export const awardedPunishmentsAndDamagesFilterFromUiFilter = (
 ): AwardedPunishmentsAndDamagesFilter => {
   return {
     hearingDate: datePickerToApi(filter.hearingDate),
-    locationId: (filter.locationId && Number(filter.locationId)) || null,
+    locationId: filter.locationId || null,
   }
 }
 
@@ -167,7 +174,7 @@ export const fillInDefaults = (uiFilter: UiFilter): UiFilter => {
 }
 
 // Same as fillInDefaults r.e. dates
-// LocationId defaults to null, api interprets as all locations
+// The wing defaults to null, meaning every wing
 export const fillInDISFormFilterDefaults = (DISUiFilter: DISUiFilter): DISUiFilter => {
   return {
     fromDate: DISUiFilter.fromDate || momentDateToDatePicker(moment().subtract(2, 'days')),
@@ -259,7 +266,7 @@ export const DISFormfilterFromUiFilter = (filter: DISUiFilter) => {
   return {
     fromDate: datePickerDateToMoment(filter.fromDate),
     toDate: datePickerDateToMoment(filter.toDate),
-    locationId: (filter.locationId && Number(filter.locationId)) || null,
+    locationId: filter.locationId || null,
   }
 }
 
@@ -287,7 +294,7 @@ export const printDISFormfilterFromUiFilter = (filter: PrintDISFormsUiFilter) =>
   return {
     fromDate: datePickerDateToMoment(filter.fromDate),
     toDate: datePickerDateToMoment(filter.toDate),
-    locationId: (filter.locationId && Number(filter.locationId)) || null,
+    locationId: filter.locationId || null,
     issueStatus: filter.issueStatus || allIssueStatuses,
   }
 }
@@ -295,6 +302,14 @@ export const printDISFormfilterFromUiFilter = (filter: PrintDISFormsUiFilter) =>
 export const validate = (uiFilter: UiFilter | DISUiFilter): FormError[] => {
   if (datePickerDateToMoment(uiFilter.fromDate).isAfter(datePickerDateToMoment(uiFilter.toDate))) {
     return [error.FROM_DATE_AFTER_TO_DATE]
+  }
+  return []
+}
+
+/** An error if the chosen wing is not in the list, such as one since deactivated or a NOMIS ID in an old link */
+export const validateLocation = (locationId: LocationUuid, possibleLocations: Location[]): FormError[] => {
+  if (locationId && !possibleLocations.some(location => location.locationUuid === locationId)) {
+    return [error.LOCATION_UNAVAILABLE]
   }
   return []
 }

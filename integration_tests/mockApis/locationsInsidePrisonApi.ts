@@ -1,6 +1,6 @@
 import { SuperAgentRequest } from 'superagent'
 import { stubFor } from './wiremock'
-import { LocationsApiLocation } from '../../server/data/PrisonLocationResult'
+import { LocationsApiLocation, ResidentialFirstLevelLocation } from '../../server/data/PrisonLocationResult'
 
 const stubPing = (status = 200): SuperAgentRequest =>
   stubFor({
@@ -77,9 +77,29 @@ const stubGetAdjudicationLocations = ({
     },
   })
 
+const stubGetResidentialFirstLevel = ({
+  prisonId = 'MDI',
+  response = [],
+}: {
+  prisonId?: string
+  response: ResidentialFirstLevelLocation[]
+}): SuperAgentRequest =>
+  stubFor({
+    request: {
+      method: 'GET',
+      url: `/locationsInsidePrisonApi/locations/prison/${prisonId}/residential-first-level`,
+    },
+    response: {
+      status: 200,
+      headers: { 'Content-Type': 'application/json;charset=UTF-8' },
+      jsonBody: response,
+    },
+  })
+
 export default {
   stubPing,
   stubGetLocation,
   stubGetLocations,
   stubGetAdjudicationLocations,
+  stubGetResidentialFirstLevel,
 }

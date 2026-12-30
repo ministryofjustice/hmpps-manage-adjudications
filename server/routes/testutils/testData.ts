@@ -14,7 +14,12 @@ import {
 } from '../../data/DraftAdjudicationResult'
 import { DisIssue, OicHearingType, ReportedAdjudicationStatus } from '../../data/ReportedAdjudicationResult'
 import PrisonerSimpleResult from '../../data/prisonerSimpleResult'
-import { IncidentLocation, Location, LocationsApiLocation } from '../../data/PrisonLocationResult'
+import {
+  IncidentLocation,
+  Location,
+  LocationsApiLocation,
+  ResidentialFirstLevelLocation,
+} from '../../data/PrisonLocationResult'
 import { PrisonerResultSummary } from '../../services/placeOnReportService'
 import { PrisonerSearchSummary } from '../../services/prisonerSearchService'
 import { alertFlagLabels, AlertFlags } from '../../utils/alertHelper'
@@ -213,36 +218,43 @@ export default class TestData {
     }
   }
 
-  residentialLocationsFromPrisonApi = (): Location[] => {
+  /** The user's wings, as LocationService lists them */
+  wings = (): Location[] => {
     return [
       {
-        locationId: 25538,
         locationUuid: 'location-1',
         agencyId: 'MDI',
         locationPrefix: 'MDI-1',
         userDescription: 'Houseblock 1',
       },
       {
-        locationId: 25655,
         locationUuid: 'location-2',
         agencyId: 'MDI',
         locationPrefix: 'MDI-2',
         userDescription: 'Houseblock 2',
       },
       {
-        locationId: 26956,
         locationUuid: 'location-3',
         agencyId: 'MDI',
         locationPrefix: 'MDI-RECEP',
         userDescription: 'Reception',
       },
       {
-        locationId: 27102,
         locationUuid: 'location-4',
         agencyId: 'MDI',
         locationPrefix: 'MDI-MCASU',
         userDescription: 'Segregation MPU',
       },
+    ]
+  }
+
+  /** The same wings, as Locations inside Prison lists them */
+  wingsFromLocationsApi = (): ResidentialFirstLevelLocation[] => {
+    return [
+      { locationId: 'location-1', locationCode: '1', localName: 'Houseblock 1' },
+      { locationId: 'location-2', locationCode: '2', localName: 'Houseblock 2' },
+      { locationId: 'location-3', locationCode: 'RECEP', localName: 'Reception' },
+      { locationId: 'location-4', locationCode: 'MCASU', localName: 'Segregation MPU' },
     ]
   }
 

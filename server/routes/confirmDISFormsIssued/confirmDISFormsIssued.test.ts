@@ -41,10 +41,9 @@ beforeEach(() => {
     }),
   ]
 
-  const locations = testData.residentialLocations()
+  const locations = testData.wings()
   reportedAdjudicationsService.getAdjudicationDISFormData.mockResolvedValue(adjudicationResponse)
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  locationService.getLocationsForUser.mockResolvedValue(locations as any)
+  locationService.getLocationsForUser.mockResolvedValue(locations)
 })
 
 afterEach(() => {
@@ -71,7 +70,7 @@ describe('GET /issue-DIS1-2', () => {
           adjudicationUrls.confirmDISFormsIssued.urls.filter({
             fromDate: '04/12/2022',
             toDate: '06/12/2022',
-            locationId: '722174',
+            locationId: 'location-2',
           }),
         )
         .expect('Content-Type', /html/)
@@ -79,6 +78,26 @@ describe('GET /issue-DIS1-2', () => {
           expect(response.text).toContain('Confirm notice of being placed on report was issued')
           expect(reportedAdjudicationsService.getAdjudicationDISFormData).toHaveBeenCalledTimes(1)
           expect(reportedAdjudicationsService.filterAdjudicationsByLocation).toHaveBeenCalledTimes(1)
+        })
+    })
+    it('says so, and lists nobody, if the wing in the link is not available', () => {
+      return request(app)
+        .get(
+          adjudicationUrls.confirmDISFormsIssued.urls.filter({
+            fromDate: '06/12/2022',
+            toDate: '07/12/2022',
+            locationId: '25538',
+          }),
+        )
+        .expect('Content-Type', /html/)
+        .expect(response => {
+          expect(response.text).toContain(
+            'The residential location you chose is not available. Select another location or clear the filter',
+          )
+          expect(response.text).toContain('aria-describedby="locationId-error"')
+          expect(response.text).not.toContain('G7234VB')
+          expect(response.text).not.toContain('No completed reports.')
+          expect(reportedAdjudicationsService.getAdjudicationDISFormData).not.toHaveBeenCalled()
         })
     })
   })
@@ -113,16 +132,16 @@ describe('POST /issue-DIS1-2', () => {
   it('should use correct filter parameters from form - with location', () => {
     return request(app)
       .post(adjudicationUrls.confirmDISFormsIssued.root)
-      .send({ fromDate: { date: '04/12/2022' }, toDate: { date: '06/12/2022' }, locationId: 722174 })
+      .send({ fromDate: { date: '04/12/2022' }, toDate: { date: '06/12/2022' }, locationId: 'location-2' })
       .expect(
         'Location',
-        `${adjudicationUrls.confirmDISFormsIssued.root}?fromDate=04%2F12%2F2022&toDate=06%2F12%2F2022&locationId=722174`,
+        `${adjudicationUrls.confirmDISFormsIssued.root}?fromDate=04%2F12%2F2022&toDate=06%2F12%2F2022&locationId=location-2`,
       )
   })
   it('should cause validation error if toDate is before fromDate', () => {
     return request(app)
       .post(adjudicationUrls.confirmDISFormsIssued.root)
-      .send({ fromDate: { date: '06/12/2022' }, toDate: { date: '04/12/2022' }, locationId: 722174 })
+      .send({ fromDate: { date: '06/12/2022' }, toDate: { date: '04/12/2022' }, locationId: 'location-2' })
       .expect(res => {
         expect(res.text).toContain('Enter a date that is before or the same as the ‘date to’')
       })
